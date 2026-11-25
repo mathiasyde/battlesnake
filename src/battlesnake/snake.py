@@ -1,9 +1,16 @@
-from dataclasses import dataclass
+import random
+from dataclasses import dataclass, field
 
-from battlesnake.direction import Direction
-from battlesnake.state import State
+from .direction import Direction
+from .view import View
+
 
 @dataclass
 class Snake:
-    def move(self, state: State) -> Direction:
+    rng: random.Random = field(default_factory=random.Random)
+
+    def reset(self, seed):
+        self.rng.seed(seed)
+
+    def move(self, view: View) -> Direction:
         raise NotImplementedError

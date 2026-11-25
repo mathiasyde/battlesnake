@@ -1,0 +1,2 @@
+SIZE = 11
+MAX_FOODS = 3

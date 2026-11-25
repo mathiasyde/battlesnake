@@ -1,5 +1,7 @@
 from enum import Enum
 
+from .position import Position
+
 
 class Direction(Enum):
     UP = "up"
@@ -7,11 +9,24 @@ class Direction(Enum):
     LEFT = "left"
     RIGHT = "right"
 
+    @staticmethod
+    def cardinals():
+        return [Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT]
+
     @property
-    def delta(self) -> tuple[int, int]:
+    def delta(self) -> Position:
         return {
-            Direction.UP: (0, -1),
-            Direction.DOWN: (0, 1),
-            Direction.LEFT: (-1, 0),
-            Direction.RIGHT: (1, 0),
+            Direction.UP: Position(0, 1),
+            Direction.DOWN: Position(0, -1),
+            Direction.LEFT: Position(-1, 0),
+            Direction.RIGHT: Position(1, 0),
+        }[self]
+
+    @property
+    def opposite(self) -> Direction:
+        return {
+            Direction.UP: Direction.DOWN,
+            Direction.DOWN: Direction.UP,
+            Direction.LEFT: Direction.RIGHT,
+            Direction.RIGHT: Direction.LEFT,
         }[self]

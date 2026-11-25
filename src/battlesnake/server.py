@@ -1,13 +1,17 @@
-from flask import Flask, request
-from battlesnake.state import State
-from battlesnake.snake import Snake
 import os
+import time
+
+from flask import Flask, request
+
+from battlesnake.snake import Snake
+from battlesnake.view import View
+
 
 def serve(snake: Snake) -> None:
     app = Flask("battlesnake")
 
     host = "0.0.0.0"
-    port = int(os.environ.get("PORT", 8080))
+    port = int(os.environ.get("PORT", "8080"))
 
     @app.route("/")
     def index():
@@ -16,20 +20,26 @@ def serve(snake: Snake) -> None:
             "author": "mathiasyde",
             "color": "#888888",
             "head": "default",
-            "tail": "default"
+            "tail": "default",
         }
 
     @app.route("/start")
     def start():
+        snake.reset(time.monotonic())
         return {}
 
     @app.route("/move", methods=["POST"])
     def move():
-        state = State.from_request(request.json)
+        state = View.from_request(request.json)
         return {"move": snake.move(state).value}
 
     @app.route("/end")
     def end():
         return {}
 
-    app.run(host="0.0.0.0", port=port, debug=False)
+    app.run(host=host, port=port, debug=False)
+
+
+if __name__ == "__main__":
+    from snakes.greedy import GreedySnake
+    serve(GreedySnake())
