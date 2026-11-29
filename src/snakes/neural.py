@@ -1,8 +1,17 @@
 import torch
 from torch import nn
 
-from battlesnake import SIZE, Direction, Snake, View
+from battlesnake import SIZE, Arena, Direction, Snake, View
+from snakes.random import RandomSnake
+from snakes.rulebased import RulebasedSnake
 
+
+def body_gradient(i: int) -> float:
+    if i == 0:
+        return 1.0
+
+    r = SIZE * SIZE + 1
+    return 0.5/(1.0 - r)*(i - r)
 
 class SnakeModule(nn.Module):
     def __init__(self, n_channels: int = 3, n_outputs: int = 4):
@@ -31,6 +40,7 @@ class NeuralSnake(Snake):
 
     def move(self, view: View) -> Direction:
         embedding = self.make_view_embedding(view)
+        self.module.eval()
 
         with torch.inference_mode():
             logits = self.module(embedding)
@@ -43,14 +53,14 @@ class NeuralSnake(Snake):
         planes = torch.zeros((3, SIZE, SIZE), dtype=torch.float32)
         body_plane, opponents_plane, food_plane = planes
 
-        for x, y in view.body:
+        for i, (x, y) in enumerate(view.body):
             if 0 <= x < SIZE and 0 <= y < SIZE:
-                body_plane[y, x] = 1.0
+                body_plane[y, x] = body_gradient(i)
 
-        for body in view.opponents:
-            for x, y in body:
+        for opponent in view.opponents:
+            for i, (x, y) in enumerate(opponent):
                 if 0 <= x < SIZE and 0 <= y < SIZE:
-                    opponents_plane[y, x] = 1.0
+                    opponents_plane[y, x] = body_gradient(i)
 
         for x, y in view.foods:
             if 0 <= x < SIZE and 0 <= y < SIZE:
@@ -58,16 +68,60 @@ class NeuralSnake(Snake):
 
         return planes.unsqueeze(0)
 
-    # @staticmethod
-    # def mimic(teacher: Snake) -> "NeuralSnake":
-    #     teacher_direction = teacher.move(state)
-    #     teacher_label = Direction.cardinals().index(teacher_direction)
+    @staticmethod
+    def mimic(teacher: Snake, iters: int = 1000, lr: float = 1e-3) -> NeuralSnake:
+        mimic = NeuralSnake()
+        mimic.module.train()
+
+        optimizer = torch.optim.Adam(mimic.module.parameters(), lr=lr)
+        loss_fn = nn.CrossEntropyLoss()
+
+        for _ in range(iters):
+            arena = Arena()
+            player = arena.add_player(teacher)
+
+            _opponent1 = arena.add_player(RandomSnake())
+            _opponent2 = arena.add_player(RandomSnake())
+            _opponent3 = arena.add_player(RandomSnake())
+
+            arena.reset()
+
+            embeddings = []
+            labels = []
+
+            while True:
+                view = arena.make_view(player)
+                embedding = NeuralSnake.make_view_embedding(view)
+
+                teacher_move = teacher.move(view)
+
+                embeddings.append(embedding)
+                labels.append(Direction.cardinals().index(teacher_move))
+
+                arena.step()
+                if not arena.is_alive(player):
+                    break
+
+            inputs = torch.cat(embeddings, dim=0)  # [batch_size, 3, SIZE, SIZE]
+            targets = torch.tensor(labels, dtype=torch.long)  # [batch_size]
+
+            logits = mimic.module(inputs)
+            loss = loss_fn(logits, targets)
+
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+
+        return mimic
 
 
 if __name__ == "__main__":
-    module = SnakeModule()
-    torch.save(module.state_dict(), "neural_snake.pth")
+    mimic = NeuralSnake.mimic(RulebasedSnake())
+    torch.save(mimic.module.state_dict(), "neural_snake.pth")
 
-    state_dict = torch.load("neural_snake.pth", map_location="cpu", weights_only=True)
-    module.load_state_dict(state_dict)
-    module.eval()
+#     module = SnakeModule()
+#     torch.save(module.state_dict(), "neural_snake.pth")
+#
+#     state_dict = torch.load("neural_snake.pth", map_location="cpu", weights_only=True)
+#     module.load_state_dict(state_dict)
+#     module.eval()

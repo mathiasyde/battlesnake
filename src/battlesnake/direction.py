@@ -15,6 +15,7 @@ class Direction(Enum):
 
     @property
     def delta(self) -> Position:
+        # https://docs.battlesnake.com/api/objects/board
         return {
             Direction.UP: Position(0, 1),
             Direction.DOWN: Position(0, -1),

@@ -8,7 +8,7 @@ from battlesnake.view import View
 
 
 def serve(snake: Snake) -> None:
-    app = Flask("battlesnake")
+    app = Flask(f"battlesnake: {type(snake).__name__}")
 
     host = "0.0.0.0"
     port = int(os.environ.get("PORT", "8080"))
@@ -41,5 +41,6 @@ def serve(snake: Snake) -> None:
 
 
 if __name__ == "__main__":
-    from snakes.greedy import GreedySnake
-    serve(GreedySnake())
+    from snakes import RulebasedSnake
+
+    serve(RulebasedSnake())

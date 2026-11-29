@@ -1,4 +1,5 @@
 import random
+import time
 from dataclasses import dataclass
 
 from .constants import MAX_FOODS, SIZE
@@ -24,6 +25,7 @@ class Arena:
         self.snakes = {}
         self.bodies = {}
         self.healths = {}
+
         self.foods = []
         self.place_foods()
 
@@ -86,6 +88,10 @@ class Arena:
             ],
         )
 
+    def reset(self):
+        for snake in self.snakes.values():
+            snake.reset(time.monotonic())
+
     def step(self) -> bool:
         directions: dict[str, Direction] = {}
 
@@ -129,7 +135,9 @@ class Arena:
                 other_head = other_body[0]
 
                 if head == other_head:
-                    print("head on head collision")
+                    # TODO(mathias): for now, kill both
+                    self.healths[id] = 0
+                    self.healths[other_id] = 0
 
                 if head in other_body:
                     self.healths[id] = 0
