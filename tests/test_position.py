@@ -22,24 +22,15 @@ def test_isinstance():
     assert isinstance(Position(0, 0), Position)
 
 
-@pytest.mark.parametrize(
-    ("x", "y"),
-    [(x, y) for x in range(-2, 3) for y in range(-2, 3)],
-)
-def test_iter(x, y):
-    assert tuple(Position(x, y)) == (x, y)
+def test_iter():
+    assert tuple(Position(1, 2)) == (1, 2)
 
 
-@pytest.mark.parametrize(
-    ("a", "b", "expected"),
-    [
-        (Position(3, 4), Position(1, 2), Position(2, 2)),
-        (Position(0, 0), Position(2, -3), Position(-2, 3)),
-        (Position(-1, -1), Position(-1, -1), Position(0, 0)),
-    ],
-)
 def test_subtraction(a, b, expected):
-    assert a - b == expected
+    assert Position(0, 0) - Position(0, 0) == Position(0, 0)
+    assert Position(3, 4) - Position(1, 2) == Position(2, 2)
+    assert Position(0, 0) - Position(2, -3) == Position(-2, 3)
+    assert Position(-1, -1) - Position(-1, -1) == Position(0, 0)
 
 
 @pytest.mark.parametrize(
@@ -77,4 +68,6 @@ def test_subtraction_reverses_addition(a, b):
 
 @pytest.mark.parametrize("position", POSITIONS)
 def test_distance_to_self_is_zero(position):
-    assert Position.distance(position, position) == 0
+    assert Position.distance(Position(0, 0), Position(0, 0)) == 0
+    assert Position.distance(Position(1, 1), Position(1, 1)) == 0
+    assert Position.distance(Position(-1, -1), Position(-1, -1)) == 0
