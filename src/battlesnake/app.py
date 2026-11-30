@@ -14,7 +14,7 @@ from snakes.greedy import GreedySnake
 from snakes.rulebased import RulebasedSnake
 
 
-class SnakeWidget(Widget):
+class ArenaWidget(Widget):
     CSS = """
         Widget {
             width: 11;
@@ -48,7 +48,7 @@ class SnakeWidget(Widget):
                     color, index, id = snake
 
                     health = arena.healths.get(id)
-                    color = SnakeWidget.COLORS[color]
+                    color = ArenaWidget.COLORS[color]
 
                     result.append("██", style=f"{color} {'dim' if health == 0 else ''}")
                 elif is_food:
@@ -81,7 +81,7 @@ class ArenaApp(App):
 
     def compose(self) -> ComposeResult:
         yield Header()
-        yield SnakeWidget(lambda: self.arena)
+        yield ArenaWidget(lambda: self.arena)
         yield Footer()
 
     def action_reset(self) -> None:
@@ -92,18 +92,22 @@ class ArenaApp(App):
         self.arena.reset()
 
         self.refresh()
-        self.query_one(SnakeWidget).refresh()
+        self.query_one(ArenaWidget).refresh()
 
     def action_step(self) -> None:
         self.history.append(copy.deepcopy(self.arena))
         self.arena.step()
-        self.query_one(SnakeWidget).refresh()
+        self.query_one(ArenaWidget).refresh()
 
     def action_undo(self) -> None:
         if len(self.history) > 1:
             self.history.pop()
         self.refresh()
-        self.query_one(SnakeWidget).refresh()
+        self.query_one(ArenaWidget).refresh()
+
+    def action_dump(self) -> None:
+        with open("dump.pickle", "wb") as file:
+            pickle.dump(self.arena, file)
 
 
 if __name__ == "__main__":
