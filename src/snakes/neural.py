@@ -8,6 +8,10 @@ from snakes.rulebased import RulebasedSnake
 
 
 def body_gradient(i: int) -> float:
+    """
+    Map the snake body to a gradient for the CNN.
+    The head is 1.0 (bright) while the rest of the body decreases from 0.5 in brightness, making a stark contrast between the head and rest of the body
+    """
     if i == 0:
         return 1.0
 
