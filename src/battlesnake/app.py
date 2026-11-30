@@ -77,6 +77,7 @@ class ArenaApp(App):
         ("r", "reset", "Reset Arena"),
         ("space", "step", "Step Arena"),
         ("u", "undo", "Undo history"),
+        ("d", "dump", "Dump state"),
     ]
 
     def compose(self) -> ComposeResult:
