@@ -63,7 +63,7 @@ def pathfind(view: View, start: Position, goal: Position) -> Node | None:
             # special case if goal position is a part of a snake
             # for e.g. pathfinding to own tail or opponent head
             # is_safe excludes cells occupied by snakes
-            if not view.is_safe(neighbor) and neighbor != goal:
+            if neighbor != goal and not view.is_safe(neighbor):
                 continue
 
             cost_g = node.cost_g + 1
