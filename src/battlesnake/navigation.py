@@ -1,5 +1,6 @@
 import heapq
 from dataclasses import dataclass
+from typing import Generator
 
 from .direction import Direction
 from .position import Position
@@ -26,14 +27,14 @@ class Node:
         return self.cost_h < other.cost_h
 
 
-def reconstruct(node: Node | None) -> list[Direction]:
+def reconstruct(node: Node) -> Generator[Direction]:
     """
     Reconstructs the path used to get to this node in terms of directions
     """
     path: list[Direction] = []
 
-    while node:
-        path.append(node.direction)
+    while node.parent:
+        yield node.direction
         node = node.parent
 
     return path
