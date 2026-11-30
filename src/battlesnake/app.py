@@ -86,9 +86,6 @@ class ArenaApp(App):
 
     def action_reset(self) -> None:
         self.history = self.history[:1]
-        if len(self.arena.bodies) == 0:
-            self.arena.add_player(RulebasedSnake())
-            self.arena.add_player(GreedySnake())
         self.arena.reset()
 
         self.refresh()
