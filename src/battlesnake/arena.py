@@ -48,7 +48,9 @@ class Arena:
         return id
 
     def place_foods(self):
-        while len(self.foods) < MAX_FOODS:
+        available_cells = SIZE * SIZE - sum(len(body) for body in self.bodies.values())
+
+        while len(self.foods) < available_cells and len(self.foods) < MAX_FOODS:
             pos = Position(random.randint(0, SIZE - 1), random.randint(0, SIZE - 1))
 
             if not self.is_occupied(pos):
