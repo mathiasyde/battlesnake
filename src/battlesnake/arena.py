@@ -84,7 +84,9 @@ class Arena:
             body=self.bodies[id],
             foods=self.foods,
             opponents=[
-                body for id, body in self.bodies.items() if self.healths[id] > 0
+                body
+                for opponent_id, body in self.bodies.items()
+                if self.healths[opponent_id] > 0 and opponent_id != id
             ],
         )
 
