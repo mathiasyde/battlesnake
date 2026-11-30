@@ -89,6 +89,22 @@ class Arena:
         )
 
     def reset(self):
+        self.foods = []
+        self.place_foods()
+
+        for id, body in self.bodies.items():
+            while True:
+                position = Position(
+                    random.randint(0, SIZE - 1),
+                    random.randint(0, SIZE - 1),
+                )
+
+                if not self.is_occupied(position):
+                    break
+
+            self.bodies[id] = [position, position, position]
+            self.healths[id] = 100
+
         for snake in self.snakes.values():
             snake.reset(time.monotonic())
 
@@ -130,6 +146,9 @@ class Arena:
 
             for other_id, other_body in self.bodies.items():
                 if id == other_id:
+                    continue
+
+                if self.healths[other_id] == 0:
                     continue
 
                 other_head = other_body[0]

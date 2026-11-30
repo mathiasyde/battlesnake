@@ -10,7 +10,6 @@ from .view import View
 class Node:
     position: Position
     direction: Direction | None = None
-
     parent: Node | None = None
 
     cost_g: int = 0
@@ -25,6 +24,19 @@ class Node:
             return self.cost_f < other.cost_f
 
         return self.cost_h < other.cost_h
+
+
+def reconstruct(node: Node | None) -> list[Direction]:
+    """
+    Reconstructs the path used to get to this node in terms of directions
+    """
+    path: list[Direction] = []
+
+    while node:
+        path.append(node.direction)
+        node = node.parent
+
+    return path
 
 
 def pathfind(view: View, start: Position, goal: Position) -> Node | None:

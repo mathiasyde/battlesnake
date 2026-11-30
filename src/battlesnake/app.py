@@ -1,0 +1,111 @@
+import copy
+
+from textual.app import App, ComposeResult
+from textual.widgets import Footer, Header
+from textual.widget import Widget
+from rich.text import Text
+
+from battlesnake.arena import Arena
+from battlesnake.constants import SIZE
+from battlesnake.position import Position
+
+from snakes.random import RandomSnake
+from snakes.greedy import GreedySnake
+from snakes.rulebased import RulebasedSnake
+
+
+class SnakeWidget(Widget):
+    CSS = """
+        Widget {
+            width: 11;
+            height: 11;
+        }
+    """
+    COLORS = ["red", "green", "blue", "purple"]
+
+    def __init__(self, fetch):
+        super().__init__()
+        self.fetch = fetch
+
+    def render(self) -> RenderResult:
+        result = Text()
+        arena = self.fetch()
+
+        snake_positions = {
+            segment: (i, j, id)
+            for i, (id, body) in enumerate(arena.bodies.items())
+            for j, segment in enumerate(body)
+        }
+
+        for y in range(SIZE - 1, -1, -1):
+            for x in range(SIZE):
+                position = Position(x, y)
+
+                snake = snake_positions.get(position)
+                is_food = position in arena.foods
+
+                if snake is not None:
+                    color, index, id = snake
+
+                    health = arena.healths.get(id)
+                    color = SnakeWidget.COLORS[color]
+
+                    result.append("██", style=f"{color} {'dim' if health == 0 else ''}")
+                elif is_food:
+                    result.append("🍎")
+                else:
+                    result.append("░░", style="dim white")
+
+            result.append("\n")
+
+        return result
+
+
+class ArenaApp(App):
+    history: list[Arena]
+
+    def __init__(self):
+        super().__init__()
+        self.history = [Arena()]
+
+    @property
+    def arena(self):
+        return self.history[-1]
+
+    BINDINGS = [
+        ("q", "quit", "Quit app"),
+        ("r", "reset", "Reset Arena"),
+        ("space", "step", "Step Arena"),
+        ("u", "undo", "Undo history"),
+    ]
+
+    def compose(self) -> ComposeResult:
+        yield Header()
+        yield SnakeWidget(lambda: self.arena)
+        yield Footer()
+
+    def action_reset(self) -> None:
+        self.history = self.history[:1]
+        if len(self.arena.bodies) == 0:
+            self.arena.add_player(RulebasedSnake())
+            self.arena.add_player(GreedySnake())
+        self.arena.reset()
+
+        self.refresh()
+        self.query_one(SnakeWidget).refresh()
+
+    def action_step(self) -> None:
+        self.history.append(copy.deepcopy(self.arena))
+        self.arena.step()
+        self.query_one(SnakeWidget).refresh()
+
+    def action_undo(self) -> None:
+        if len(self.history) > 1:
+            self.history.pop()
+        self.refresh()
+        self.query_one(SnakeWidget).refresh()
+
+
+if __name__ == "__main__":
+    app = ArenaApp()
+    app.run()

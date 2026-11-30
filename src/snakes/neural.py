@@ -1,7 +1,8 @@
 import torch
 from torch import nn
+import itertools
 
-from battlesnake import SIZE, Arena, Direction, Snake, View
+from battlesnake import SIZE, Arena, Direction, Snake, View, Position
 from snakes.random import RandomSnake
 from snakes.rulebased import RulebasedSnake
 
@@ -11,7 +12,8 @@ def body_gradient(i: int) -> float:
         return 1.0
 
     r = SIZE * SIZE + 1
-    return 0.5/(1.0 - r)*(i - r)
+    return 0.5 / (1.0 - r) * (i - r)
+
 
 class SnakeModule(nn.Module):
     def __init__(self, n_channels: int = 3, n_outputs: int = 4):
@@ -62,9 +64,11 @@ class NeuralSnake(Snake):
                 if 0 <= x < SIZE and 0 <= y < SIZE:
                     opponents_plane[y, x] = body_gradient(i)
 
-        for x, y in view.foods:
-            if 0 <= x < SIZE and 0 <= y < SIZE:
-                food_plane[y, x] = 1.0
+        for x, y in itertools.product(range(SIZE), range(SIZE)):
+            position = Position(x, y)
+            food_plane[y, x] = min(
+                Position.distance(position, food) for food in view.foods
+            )
 
         return planes.unsqueeze(0)
 

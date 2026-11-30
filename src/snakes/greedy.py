@@ -16,7 +16,8 @@ class GreedySnake(Snake):
 
         return (
             min(  # pyright: ignore[reportCallIssue]
-                distances, key=distances.get  # pyright: ignore[reportArgumentType]
+                distances,
+                key=distances.get,  # pyright: ignore[reportArgumentType]
             )
             if distances
             else self.rng.choice(safe_moves or Direction.cardinals())
