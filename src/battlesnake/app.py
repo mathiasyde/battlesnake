@@ -52,7 +52,7 @@ class ArenaWidget(Widget):
 
                     result.append("██", style=f"{color} {'dim' if health == 0 else ''}")
                 elif is_food:
-                    result.append("🍎")
+                    result.append("██", style="white")
                 else:
                     result.append("░░", style="dim white")
 
