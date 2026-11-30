@@ -31,13 +31,10 @@ def reconstruct(node: Node) -> Generator[Direction]:
     """
     Reconstructs the path used to get to this node in terms of directions
     """
-    path: list[Direction] = []
 
     while node.parent:
         yield node.direction
         node = node.parent
-
-    return path
 
 
 def pathfind(view: View, start: Position, goal: Position) -> Node | None:
