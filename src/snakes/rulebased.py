@@ -1,5 +1,8 @@
-from battlesnake import Direction, Snake, View
+import copy
+
+from battlesnake import Direction, Position, Snake, View
 from battlesnake.navigation import pathfind, reconstruct
+from battlesnake.simulate import simulate
 
 
 class RulebasedSnake(Snake):
@@ -7,17 +10,37 @@ class RulebasedSnake(Snake):
         super().reset(seed)
 
     def move(self, view: View) -> Direction:
-        directions: list[Direction] = []
+        direction: Direction | None = None
 
-        for food in view.foods:
-            tail_node = pathfind(view, view.head, view.tail)
+        food_distances = {
+            food: Position.distance(view.head, food) for food in view.foods
+        }
+
+        for food in sorted(food_distances, key=food_distances.get, reverse=True):
+            node = pathfind(view, view.head, food)
+
+            if not node:
+                continue
+
+            path = list(reconstruct(node))
+
+            predicted_view = copy.deepcopy(view)
+            for path_direction in reversed(path):
+                predicted_view = simulate(predicted_view, path_direction)
+
+            tail_node = pathfind(
+                predicted_view, predicted_view.head, predicted_view.tail
+            )
 
             if not tail_node:
                 continue
 
-            food_node = pathfind(view, view.head, food)
-            food_path = reconstruct(food_node)
-            direction = food_path[0]
-            directions.append(direction)
+            direction = path[-1]
 
-        return self.rng.choice(directions or Direction.cardinals())
+        if direction is None:  # chase tail
+            node = pathfind(view, view.head, view.tail)
+            if node:
+                path = list(reconstruct(node))
+                direction = path[-1]
+
+        return direction or self.rng.choice(view.safe_moves() or Direction.cardinals())
