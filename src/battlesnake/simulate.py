@@ -7,7 +7,7 @@ def simulate(view: View, direction: Direction) -> View:
     if view.health == 0:
         return view
 
-    foods = view.foods
+    foods = list(view.foods)
     body = view.body
 
     new_head = body[0] + direction.delta

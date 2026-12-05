@@ -144,6 +144,7 @@ class Arena:
             self.bodies[id] = new_body
 
         for id, body in self.bodies.items():
+            # self collision
             head = body[0]
             if head in body[1:]:
                 self.healths[id] = 0

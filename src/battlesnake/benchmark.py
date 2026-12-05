@@ -28,7 +28,7 @@ def statistics(values):
     }
 
 
-def benchmark_solo(snake: Snake, iterations: int = 1000) -> dict:
+def benchmark_solo(snake: Snake, iterations: int = 10) -> dict:
     turns = np.array([], dtype=float)
 
     for _ in tqdm(range(iterations)):

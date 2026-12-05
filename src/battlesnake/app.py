@@ -1,17 +1,14 @@
 import copy
 import pickle
 
-from textual.app import App, ComposeResult
-from textual.widgets import Footer, Header
-from textual.widget import Widget
 from rich.text import Text
+from textual.app import App, ComposeResult, RenderResult
+from textual.widget import Widget
+from textual.widgets import Footer, Header
 
 from battlesnake.arena import Arena
 from battlesnake.constants import SIZE
 from battlesnake.position import Position
-
-from snakes.random import RandomSnake
-from snakes.greedy import GreedySnake
 from snakes.rulebased import RulebasedSnake
 
 
@@ -22,6 +19,7 @@ class ArenaWidget(Widget):
             height: 11;
         }
     """
+
     COLORS = ["red", "green", "blue", "purple"]
 
     def __init__(self, fetch):
@@ -46,7 +44,7 @@ class ArenaWidget(Widget):
                 is_food = position in arena.foods
 
                 if snake is not None:
-                    color, index, id = snake
+                    color, _index, id = snake
 
                     health = arena.healths.get(id)
                     color = ArenaWidget.COLORS[color]
@@ -65,9 +63,19 @@ class ArenaWidget(Widget):
 class ArenaApp(App):
     history: list[Arena]
 
+    CSS = """
+        Screen {
+            align: center middle;
+        }
+    """
+
     def __init__(self):
         super().__init__()
         self.history = [Arena()]
+        # self.arena.add_player(GreedySnake())
+        # self.arena.add_player(RandomSnake())
+        self.arena.add_player(RulebasedSnake())
+        # self.arena.add_player(RulebasedSnake())
 
     @property
     def arena(self):
