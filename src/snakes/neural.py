@@ -1,8 +1,9 @@
-import torch
-from torch import nn
 import itertools
 
-from battlesnake import SIZE, Arena, Direction, Snake, View, Position
+import torch
+from torch import nn
+
+from battlesnake import SIZE, Arena, Direction, Position, Snake, View
 from snakes.random import RandomSnake
 from snakes.rulebased import RulebasedSnake
 
