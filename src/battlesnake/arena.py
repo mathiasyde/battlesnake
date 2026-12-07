@@ -93,10 +93,12 @@ class Arena:
         )
 
     def reset(self):
-        self.foods = []
-        self.place_foods()
+        self.turn = 0
 
-        for id, body in self.bodies.items():
+        for id in self.bodies:
+            self.bodies[id] = []
+
+        for id in self.bodies:
             while True:
                 position = Position(
                     random.randint(0, SIZE - 1),
@@ -107,10 +109,15 @@ class Arena:
                     break
 
             self.bodies[id] = [position, position, position]
+
+        for id in self.healths:
             self.healths[id] = 100
 
         for snake in self.snakes.values():
             snake.reset(time.monotonic())
+
+        self.foods = []
+        self.place_foods()
 
     def step(self) -> bool:
         directions: dict[str, Direction] = {}
@@ -169,7 +176,7 @@ class Arena:
         self.turn += 1
         self.place_foods()
 
-        return sum(self.healths[id] > 0 for id in self.healths) == 0
+        return all(health == 0 for health in self.health.values())
 
         # give each snake the state and ask what direction it wants to go
         # move each snake in its desired direction
