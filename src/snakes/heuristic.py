@@ -1,4 +1,5 @@
-from battlesnake import Direction, Snake, View
+from battlesnake import Direction, Position, Snake, View
+from battlesnake.simulate import simulate
 
 
 class HeuristicSnake(Snake):
@@ -9,14 +10,69 @@ class HeuristicSnake(Snake):
         self.rollouts = 300
 
     def move(self, view: View) -> Direction:
-        directions = view.safe_moves()
+        safe_moves = view.safe_moves()
 
-        if not directions: # there are no safe moves
+        if not safe_moves:  # there are no safe moves
             return self.rng.choice(Direction.cardinals())
 
-        rollouts = self.rollouts / len(directions)
+        rollouts, remainding = divmod(self.rollouts, len(safe_moves))
 
-        for direction in directions:
-            print(direction, rollouts)
+        average_scores = []
+        for i, direction in enumerate(safe_moves):
+            total_score = sum(
+                self.rollout_score(view, direction) for _ in range(rollouts)
+            )
+            average_scores.append((direction, total_score / rollouts))
 
-        raise NotImplementedError
+        best_score = max(score for _, score in average_scores)
+        best_moves = [
+            direction for direction, score in average_scores if score == best_score
+        ]
+
+        return self.rng.choice(best_moves)
+
+    def rollout_score(self, view: View, move: Direction) -> float:
+        survived = 0
+
+        view = simulate(view, move)
+        survived += 1 if view.health > 0 else 0
+
+        for h in range(self.horizon - 1):
+            if view.health <= 0:
+                break
+
+            safe_moves = view.safe_moves()
+            if not safe_moves:
+                break
+
+            # rollout policy
+            if view.foods:
+                nearest_food = min(
+                    view.foods, key=lambda f: Position.distance(view.head, f)
+                )
+                direction_distances = {
+                    direction: Position.distance(
+                        view.head + direction.delta, nearest_food
+                    )
+                    for direction in safe_moves
+                }
+
+                lowest_distance = min(direction_distances.values())
+                moves = [
+                    direction
+                    for direction, distance in direction_distances.items()
+                    if distance == lowest_distance
+                ]
+            else:
+                moves = safe_moves
+
+            view = simulate(view, self.rng.choice(moves))
+            if view.health > 0:
+                survived += 1
+
+        score = survived / self.horizon
+
+        if survived == self.horizon:
+            score += 0.05 * view.health / 100
+
+        return score
