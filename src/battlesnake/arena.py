@@ -176,7 +176,7 @@ class Arena:
         self.turn += 1
         self.place_foods()
 
-        return all(health == 0 for health in self.health.values())
+        return all(health == 0 for health in self.healths.values())
 
         # give each snake the state and ask what direction it wants to go
         # move each snake in its desired direction
