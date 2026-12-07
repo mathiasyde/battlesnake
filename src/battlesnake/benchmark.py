@@ -5,8 +5,6 @@ from tqdm import tqdm
 
 from battlesnake.arena import Arena
 
-from .snake import Snake
-
 
 def statistics(values):
     q1, median, q3 = np.percentile(values, [25, 50, 75])
@@ -28,12 +26,11 @@ def statistics(values):
     }
 
 
-def benchmark_solo(snake: Snake, iterations: int = 10) -> dict:
+def benchmark(arena: Arena, iterations: int = 1000) -> dict:
     turns = np.array([], dtype=float)
 
     for _ in tqdm(range(iterations)):
-        arena = Arena()
-        _player = arena.add_player(snake)
+        arena.reset()
 
         while True:
             terminated = arena.step()
@@ -48,9 +45,16 @@ def benchmark_solo(snake: Snake, iterations: int = 10) -> dict:
 def main():
     from snakes import GreedySnake, RandomSnake, RulebasedSnake
 
-    SNAKES = [GreedySnake(), RandomSnake(), RulebasedSnake()]
+    # SNAKES = [GreedySnake(), RandomSnake(), RulebasedSnake()]
+    SNAKES = [RulebasedSnake()]
 
-    results = {type(snake).__name__: benchmark_solo(snake) for snake in SNAKES}
+    results = {}
+
+    for snake in SNAKES:
+        arena = Arena()
+        arena.add_player(snake)
+        # arena.add_player(snake)
+        results[type(snake).__name__] = benchmark(arena)
 
     print(json.dumps(results, indent=2))
 
