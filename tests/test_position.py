@@ -26,7 +26,7 @@ def test_iter():
     assert tuple(Position(1, 2)) == (1, 2)
 
 
-def test_subtraction(a, b, expected):
+def test_subtraction():
     assert Position(0, 0) - Position(0, 0) == Position(0, 0)
     assert Position(3, 4) - Position(1, 2) == Position(2, 2)
     assert Position(0, 0) - Position(2, -3) == Position(-2, 3)
