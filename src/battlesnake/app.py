@@ -9,6 +9,7 @@ from textual.widgets import Footer, Header
 from battlesnake.arena import Arena
 from battlesnake.constants import SIZE
 from battlesnake.position import Position
+from snakes.heuristic import HeuristicSnake
 from snakes.rulebased import RulebasedSnake
 
 
@@ -72,10 +73,9 @@ class ArenaApp(App):
     def __init__(self):
         super().__init__()
         self.history = [Arena()]
-        # self.arena.add_player(GreedySnake())
-        # self.arena.add_player(RandomSnake())
-        self.arena.add_player(RulebasedSnake())
-        # self.arena.add_player(RulebasedSnake())
+
+        self.arena.add_player(HeuristicSnake())
+        self.arena.reset()
 
     @property
     def arena(self):
