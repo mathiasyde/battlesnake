@@ -12,7 +12,9 @@ class RulebasedSnake(Snake):
     def move(self, view: View) -> Direction:
         direction: Direction | None = None
 
-        for food in sorted(view.foods, key=lambda f: Position.distance(view.head, f), reverse=True):
+        for food in sorted(
+            view.foods, key=lambda f: Position.distance(view.head, f), reverse=True
+        ):
             node = pathfind(view, view.head, food)
 
             if not node:
