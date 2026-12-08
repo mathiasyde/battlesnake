@@ -45,9 +45,7 @@ def run_game(args):
         if terminated or not arena.is_alive(player):
             break
 
-    time_limit_reached = sum(
-        elapsed > 0.5 for elapsed in step_times
-    )
+    time_limit_reached = sum(elapsed > 0.5 for elapsed in step_times)
 
     return horizon, rollouts, arena.turn, len(arena.bodies[player]), time_limit_reached
 
@@ -69,11 +67,15 @@ def main(path: str = "benchmark_results.json"):
     with ProcessPoolExecutor() as executor:
         futures = [executor.submit(run_game, task) for task in tasks]
 
-        for future in tqdm(as_completed(futures), total=len(futures), desc="Benchmarking"):
+        for future in tqdm(
+            as_completed(futures), total=len(futures), desc="Benchmarking"
+        ):
             horizon, rollout_count, turns, length, time_limit_reached = future.result()
             results[horizon, rollout_count].append((turns, length, time_limit_reached))
 
-            tqdm.write(f"{horizon=} {rollout_count=} {turns=} {length=} {time_limit_reached=}")
+            tqdm.write(
+                f"{horizon=} {rollout_count=} {turns=} {length=} {time_limit_reached=}"
+            )
 
     output = [
         {
@@ -90,6 +92,7 @@ def main(path: str = "benchmark_results.json"):
 
     with open("benchmark_results.json", "w") as file:
         json.dump(output, file, indent=2)
+
 
 if __name__ == "__main__":
     main()

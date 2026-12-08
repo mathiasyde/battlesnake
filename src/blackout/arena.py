@@ -11,10 +11,23 @@ class BlackoutArena(Arena):
         return View(
             turn=self.turn,
             health=self.healths[id],
-            body=[segment for segment in self.bodies[id] if Position.distance(segment, head) <= BLACKOUT_VISIBILITY],
-            foods=[food for food in self.foods if self.turn == 0 or Position.distance(food, head) <= BLACKOUT_VISIBILITY],
+            body=[
+                segment
+                for segment in self.bodies[id]
+                if Position.distance(segment, head) <= BLACKOUT_VISIBILITY
+            ],
+            foods=[
+                food
+                for food in self.foods
+                if self.turn == 0
+                or Position.distance(food, head) <= BLACKOUT_VISIBILITY
+            ],
             opponents=[
-                [segment for segment in body if Position.distance(segment, head) <= BLACKOUT_VISIBILITY]
+                [
+                    segment
+                    for segment in body
+                    if Position.distance(segment, head) <= BLACKOUT_VISIBILITY
+                ]
                 for opponent_id, body in self.bodies.items()
                 if self.healths[opponent_id] > 0 and opponent_id != id
             ],

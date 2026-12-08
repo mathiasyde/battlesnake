@@ -131,10 +131,11 @@ class Arena:
                 stop_time = time.perf_counter()
                 elapsed_time = stop_time - start_time
                 if elapsed_time > 0.5:
-                    print(f"WARNING: snake {id} took more than 500ms to evalute a move. Eliminating!")
+                    print(
+                        f"WARNING: snake {id} took more than 500ms to evalute a move. Eliminating!"
+                    )
                     self.healths[id] = 0
                     continue
-
 
                 directions[id] = move
 
