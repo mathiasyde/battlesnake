@@ -125,7 +125,18 @@ class Arena:
         for id, snake in self.snakes.items():
             if self.healths[id] > 0:
                 view = self.make_view(id)
-                directions[id] = snake.move(view)
+
+                start_time = time.perf_counter()
+                move = snake.move(view)
+                stop_time = time.perf_counter()
+                elapsed_time = stop_time - start_time
+                if elapsed_time > 0.5:
+                    print(f"WARNING: snake {id} took more than 500ms to evalute a move. Eliminating!")
+                    self.healths[id] = 0
+                    continue
+
+
+                directions[id] = move
 
         # decrement health
         for id in self.healths:
