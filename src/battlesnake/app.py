@@ -33,7 +33,10 @@ class ArenaWidget(Widget):
 
         snake_positions = {
             segment: (i, j, id)
-            for i, (id, body) in enumerate(arena.bodies.items())
+            for i, (id, body) in sorted(
+                enumerate(arena.bodies.items()),
+                key=lambda entry: arena.is_alive(entry[1][0]),
+            )
             for j, segment in enumerate(body)
         }
 
