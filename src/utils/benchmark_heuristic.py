@@ -1,12 +1,14 @@
-from collections import defaultdict
 import itertools
+import json
 import random
+import time
+from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor, as_completed
+
+from tqdm import tqdm
 
 from battlesnake.arena import Arena
 from snakes.heuristic import HeuristicSnake
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from tqdm import tqdm
-
 
 
 def run_game(args):
@@ -24,16 +26,29 @@ def run_game(args):
     snake.horizon = horizon
     snake.rollouts = rollouts
 
-    while not arena.step():
-        pass
+    step_times = []
 
-    return horizon, rollouts, arena.turn
+    while True:
+        start = time.perf_counter()
+        terminated = arena.step()
+        end = time.perf_counter()
+
+        step_times.append(end - start)
+
+        if terminated:
+            break
+
+    time_limit_reached = sum(
+        elapsed > 0.5 for elapsed in step_times
+    )
+
+    return horizon, rollouts, arena.turn, time_limit_reached
 
 
-def main():
-    horizons = [5, 10, 15, 20]
-    rollouts = [100, 200, 300, 400]
-    iterations = 20
+def main(path: str = "benchmark_results.json"):
+    horizons = [1, 2, 4, 6]
+    rollouts = [10, 20, 30, 40]
+    iterations = 2
 
     tasks = [
         (horizon, rollout_count, seed)
@@ -41,57 +56,32 @@ def main():
         for seed in range(iterations)
     ]
 
-    random.shuffle(tasks)
     print(f"benchmarking heuristic agent with {len(tasks)} tasks")
-
     results = defaultdict(list)
-
 
     with ProcessPoolExecutor() as executor:
         futures = [executor.submit(run_game, task) for task in tasks]
 
         for future in tqdm(as_completed(futures), total=len(futures), desc="Benchmarking"):
-            horizon, rollout_count, turns = future.result()
-            results[horizon, rollout_count].append(turns)
-            print(f"{horizon=} {rollout_count=} {turns=}")
+            horizon, rollout_count, turns, time_limit_reached = future.result()
+            results[horizon, rollout_count].append((turns, time_limit_reached))
 
-    for horizon, rollout_count in itertools.product(horizons, rollouts):
-        turns = results[horizon, rollout_count]
-        average = sum(turns) / len(turns)
-        print(
-            f"horizon={horizon}, rollouts={rollout_count}, "
-            f"mean_turns={average:.2f} (n={len(turns)})"
-        )
+            tqdm.write(f"{horizon=} {rollout_count=} {turns=} {time_limit_reached=}")
 
+    output = [
+        {
+            "horizon": horizon,
+            "rollouts": rollout_count,
+            "turns": [turns for turns, _ in runs],
+            "time_limit_reached": [
+                time_limit_reached for _, time_limit_reached in runs
+            ],
+        }
+        for (horizon, rollout_count), runs in results.items()
+    ]
+
+    with open("benchmark_results.json", "w") as file:
+        json.dump(output, file, indent=2)
 
 if __name__ == "__main__":
     main()
-
-
-# from battlesnake.arena import Arena
-# from snakes.heuristic import HeuristicSnake
-
-# import itertools
-
-# def main():
-#     arena = Arena()
-#     heuristic_snake = HeuristicSnake()
-#     heuristic_player = arena.add_player(heuristic_snake)
-
-#     HORIZONS = [5, 10, 15, 20]
-#     ROLLOUTS = [100, 200, 300, 400]
-
-#     for horizon, rollouts in itertools.product(HORIZONS, ROLLOUTS):
-#         arena.reset()
-
-#         heuristic_snake.horizon = horizon
-#         heuristic_snake.rollouts = rollouts
-
-#         while not arena.step():
-#             pass
-#             # print("step", arena.turn, arena.healths[heuristic_player], len(arena.bodies[heuristic_player]))
-
-#         print(horizon, rollouts, arena.turn)
-
-# if __name__ == "__main__":
-#     main()
