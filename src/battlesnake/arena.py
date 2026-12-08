@@ -178,9 +178,14 @@ class Arena:
                 other_head = other_body[0]
 
                 if head == other_head:
-                    # TODO(mathias): for now, kill both
-                    self.healths[id] = 0
-                    self.healths[other_id] = 0
+                    if len(body) > len(other_body):
+                        self.healths[other_id] = 0
+                    elif len(body) < len(other_body):
+                        self.healths[id] = 0
+                    else:
+                        self.healths[id] = 0
+                        self.healths[other_id] = 0
+                    continue
 
                 if head in other_body:
                     self.healths[id] = 0
