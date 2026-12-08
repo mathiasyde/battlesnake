@@ -35,13 +35,14 @@ def main():
     rollouts = [100, 200, 300, 400]
     iterations = 20  # Increase to 1000 when you're ready.
 
-    tasks = list(
+    tasks = [
         (horizon, rollout_count, seed)
         for horizon, rollout_count in itertools.product(horizons, rollouts)
         for seed in range(iterations)
-    )
+    ]
 
     random.shuffle(tasks)
+    print(f"benchmarking heuristic agent with {len(tasks)} tasks")
 
     results = defaultdict(list)
 
