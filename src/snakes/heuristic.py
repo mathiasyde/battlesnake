@@ -15,6 +15,7 @@ class HeuristicSnake(Snake):
         if not safe_moves:  # there are no safe moves
             return self.rng.choice(Direction.cardinals())
 
+        # i cannot be bothered to implement the logic to use up the remainding rollouts
         rollouts, remainding = divmod(self.rollouts, len(safe_moves))
 
         average_scores = []
@@ -41,30 +42,11 @@ class HeuristicSnake(Snake):
             if not view.is_alive:
                 break
 
-            safe_moves = view.safe_moves()
+            safe_moves = list(view.safe_moves())
             if not safe_moves:
                 break
 
-            # rollout policy
-            if view.foods:
-                nearest_food = min(
-                    view.foods, key=lambda f: Position.distance(view.head, f)
-                )
-                direction_distances = {
-                    direction: Position.distance(
-                        view.head + direction.delta, nearest_food
-                    )
-                    for direction in safe_moves
-                }
-
-                lowest_distance = min(direction_distances.values())
-                moves = [
-                    direction
-                    for direction, distance in direction_distances.items()
-                    if distance == lowest_distance
-                ]
-            else:
-                moves = safe_moves
+            moves = self.rollout_policy(view, safe_moves)
 
             view = simulate(view, self.rng.choice(moves))
             if view.is_alive:
@@ -76,3 +58,23 @@ class HeuristicSnake(Snake):
             score += 0.05 * view.health.amount / 100
 
         return score
+
+    def rollout_policy(
+        self, view: View, safe_moves: list[Direction]
+    ) -> list[Direction]:
+        if not view.foods:
+            return safe_moves
+
+        nearest_food = min(view.foods, key=lambda f: Position.distance(view.head, f))
+        direction_distances = {
+            direction: Position.distance(view.head + direction.delta, nearest_food)
+            for direction in safe_moves
+        }
+
+        lowest_distance = min(direction_distances.values())
+
+        return [
+            direction
+            for direction, distance in direction_distances.items()
+            if distance == lowest_distance
+        ]
