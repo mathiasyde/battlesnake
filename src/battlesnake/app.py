@@ -21,7 +21,7 @@ class ArenaWidget(Widget):
         }
     """
 
-    COLORS = ["red", "green", "blue", "purple"]
+    COLORS = ["red", "green", "yellow", "purple"]
 
     def __init__(self, fetch):
         super().__init__()
