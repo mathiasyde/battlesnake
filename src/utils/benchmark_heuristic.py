@@ -8,7 +8,10 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from tqdm import tqdm
 
 from battlesnake.arena import Arena
+from snakes.greedy import GreedySnake
 from snakes.heuristic import HeuristicSnake
+from snakes.random import RandomSnake
+from snakes.rulebased import RulebasedSnake
 
 
 def run_game(args):
@@ -19,6 +22,10 @@ def run_game(args):
     arena = Arena()
     snake = HeuristicSnake()
     player = arena.add_player(snake)
+
+    arena.add_player(RandomSnake())
+    arena.add_player(GreedySnake())
+    arena.add_player(RulebasedSnake())
 
     arena.reset()
 
