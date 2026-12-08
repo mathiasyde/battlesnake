@@ -1,6 +1,7 @@
 import copy
 import pickle
 
+from battlesnake.health import Eliminated
 from rich.text import Text
 from textual.app import App, ComposeResult, RenderResult
 from textual.widget import Widget
@@ -52,10 +53,10 @@ class ArenaWidget(Widget):
                 if snake is not None:
                     color, _index, id = snake
 
-                    health = arena.healths.get(id)
+                    is_alive = arena.is_alive(id)
                     color = ArenaWidget.COLORS[color]
 
-                    result.append("██", style=f"{color} {'dim' if health == 0 else ''}")
+                    result.append("██", style=f"{color} {'' if is_alive else 'dim'}")
                 elif is_food:
                     result.append("██", style="white")
                 else:

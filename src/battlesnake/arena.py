@@ -2,6 +2,8 @@ import random
 import time
 from dataclasses import dataclass
 
+from battlesnake.health import Alive, Eliminated, EliminationReason, Health
+
 from .constants import MAX_FOODS, SIZE
 from .direction import Direction
 from .position import Position
@@ -15,7 +17,7 @@ class Arena:
 
     snakes: dict[str, Snake]
     bodies: dict[str, list[Position]]
-    healths: dict[str, int]
+    healths: dict[str, Health]
 
     foods: list[Position]
 
@@ -43,7 +45,7 @@ class Arena:
 
         self.snakes[id] = snake
         self.bodies[id] = [body, body, body]
-        self.healths[id] = 100
+        self.healths[id] = Alive(100)
 
         return id
 
@@ -74,7 +76,7 @@ class Arena:
         return None
 
     def is_alive(self, id: str):
-        return self.healths[id] > 0
+        return isinstance(self.healths[id], Alive)
 
     def is_inside(self, pos: Position):
         return 0 <= pos.x < SIZE and 0 <= pos.y < SIZE
@@ -88,7 +90,7 @@ class Arena:
             opponents=[
                 body
                 for opponent_id, body in self.bodies.items()
-                if self.healths[opponent_id] > 0 and opponent_id != id
+                if self.is_alive(opponent_id) and opponent_id != id
             ],
         )
 
@@ -111,7 +113,7 @@ class Arena:
             self.bodies[id] = [position, position, position]
 
         for id in self.healths:
-            self.healths[id] = 100
+            self.healths[id] = Alive(100)
 
         for snake in self.snakes.values():
             snake.reset(time.monotonic())
@@ -119,11 +121,23 @@ class Arena:
         self.foods = []
         self.place_foods()
 
+    def decrement_health(self, id, amount):
+        match self.healths[id]:
+            case Alive(h):
+                h -= amount
+                if h <= 0:
+                    self.healths[id] = Eliminated(EliminationReason.OUT_OF_HEALTH)
+                else:
+                    self.healths[id] = Alive(h)
+
+            case Eliminated():
+                pass
+
     def step(self) -> bool:
         directions: dict[str, Direction] = {}
 
         for id, snake in self.snakes.items():
-            if self.healths[id] > 0:
+            if self.is_alive(id):
                 view = self.make_view(id)
 
                 start_time = time.perf_counter()
@@ -131,18 +145,14 @@ class Arena:
                 stop_time = time.perf_counter()
                 elapsed_time = stop_time - start_time
                 if elapsed_time > 0.5:
-                    print(
-                        f"WARNING: snake {id} took more than 500ms to evalute a move. Eliminating!"
-                    )
-                    self.healths[id] = 0
+                    self.healths[id] = Eliminated(EliminationReason.TIME_LIMIT_REACHED)
                     continue
 
                 directions[id] = move
 
         # decrement health
         for id in self.healths:
-            if self.healths[id] > 0:
-                self.healths[id] -= 1
+            self.decrement_health(id, 1)
 
         # move snakes without concern of overlapping
         # with consideration for eating food
@@ -150,7 +160,7 @@ class Arena:
             body = self.bodies[id]
             new_head = body[0] + direction.delta
             if not self.is_inside(new_head):
-                self.healths[id] = 0
+                self.healths[id] = Eliminated(EliminationReason.WORLD_COLLISION)
 
             food_idx = self.find_food(new_head)
             if food_idx is not None:
@@ -158,7 +168,7 @@ class Arena:
 
             found_food = food_idx != None
             if found_food:
-                self.healths[id] = 100
+                self.healths[id] = Alive(100)
             new_body = [new_head, *(body if found_food else body[:-1])]
             self.bodies[id] = new_body
 
@@ -166,34 +176,38 @@ class Arena:
             # self collision
             head = body[0]
             if head in body[1:]:
-                self.healths[id] = 0
+                self.healths[id] = Eliminated(EliminationReason.SELF_COLLISION)
 
             for other_id, other_body in self.bodies.items():
                 if id == other_id:
                     continue
 
-                if self.healths[other_id] == 0:
+                if not self.is_alive(other_id):
                     continue
 
                 other_head = other_body[0]
 
                 if head == other_head:
                     if len(body) > len(other_body):
-                        self.healths[other_id] = 0
+                        self.healths[other_id] = Eliminated(
+                            EliminationReason.HEAD_TO_HEAD
+                        )
                     elif len(body) < len(other_body):
-                        self.healths[id] = 0
+                        self.healths[id] = Eliminated(EliminationReason.HEAD_TO_HEAD)
                     else:
-                        self.healths[id] = 0
-                        self.healths[other_id] = 0
+                        self.healths[id] = Eliminated(EliminationReason.HEAD_TO_HEAD)
+                        self.healths[other_id] = Eliminated(
+                            EliminationReason.HEAD_TO_HEAD
+                        )
                     continue
 
                 if head in other_body:
-                    self.healths[id] = 0
+                    self.healths[id] = Eliminated(EliminationReason.OPPONENT_COLLISION)
 
         self.turn += 1
         self.place_foods()
 
-        return all(health == 0 for health in self.healths.values())
+        return not any(self.is_alive(id) for id in self.healths)
 
         # give each snake the state and ask what direction it wants to go
         # move each snake in its desired direction

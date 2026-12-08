@@ -35,10 +35,10 @@ class HeuristicSnake(Snake):
         survived = 0
 
         view = simulate(view, move)
-        survived += 1 if view.health > 0 else 0
+        survived += 1 if view.is_alive else 0
 
         for h in range(self.horizon - 1):
-            if view.health <= 0:
+            if not view.is_alive:
                 break
 
             safe_moves = view.safe_moves()
@@ -67,12 +67,12 @@ class HeuristicSnake(Snake):
                 moves = safe_moves
 
             view = simulate(view, self.rng.choice(moves))
-            if view.health > 0:
+            if view.is_alive:
                 survived += 1
 
         score = survived / self.horizon
 
         if survived == self.horizon:
-            score += 0.05 * view.health / 100
+            score += 0.05 * view.health.amount / 100
 
         return score

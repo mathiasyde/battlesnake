@@ -1,17 +1,23 @@
 from dataclasses import dataclass
 
+from battlesnake.health import Alive, Health
+
 from .constants import SIZE
 from .direction import Direction
 from .position import Position
 
 
-@dataclass
+@dataclass(frozen=True)
 class View:
     turn: int
-    health: int
+    health: Health
     body: list[Position]
     foods: list[Position]
     opponents: list[list[Position]]
+
+    @property
+    def is_alive(self) -> bool:
+        return isinstance(self.health, Alive)
 
     @property
     def head(self) -> Position:

@@ -1,10 +1,11 @@
 from battlesnake.direction import Direction
+from battlesnake.health import Alive, Eliminated, EliminationReason
 from battlesnake.view import View
 
 
 def simulate(view: View, direction: Direction) -> View:
     # cannot move when dead
-    if view.health == 0:
+    if isinstance(view.health, Eliminated):
         return view
 
     foods = list(view.foods)
@@ -20,9 +21,17 @@ def simulate(view: View, direction: Direction) -> View:
 
     new_body = [new_head, *(body if found_food else body[:-1])]
 
-    health = 100 if found_food else view.health - 1
-    health = 0 if view.is_any_snake(new_head) else health
-    health = health if view.is_inside(new_head) else 0
+    health = Alive(100) if found_food else view.health - 1
+    health = (
+        Eliminated(EliminationReason.OPPONENT_COLLISION)
+        if view.is_any_snake(new_head)
+        else health
+    )
+    health = (
+        health
+        if view.is_inside(new_head)
+        else Eliminated(EliminationReason.WORLD_COLLISION)
+    )
 
     return View(
         turn=view.turn + 1,
