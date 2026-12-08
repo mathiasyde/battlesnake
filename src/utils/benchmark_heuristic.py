@@ -33,7 +33,7 @@ def run_game(args):
 def main():
     horizons = [5, 10, 15, 20]
     rollouts = [100, 200, 300, 400]
-    iterations = 20  # Increase to 1000 when you're ready.
+    iterations = 20
 
     tasks = [
         (horizon, rollout_count, seed)
