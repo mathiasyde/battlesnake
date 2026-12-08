@@ -16,8 +16,13 @@ class Alive:
     amount: int
 
     def __sub__(self, other):
+        # i'm not entirely happy about this implementation...
         if isinstance(other, int):
-            return Alive(self.amount - other)
+            amount = self.amount - other
+            if amount > 0:
+                return Alive(amount)
+            else:
+                return Eliminated(EliminationReason.OUT_OF_HEALTH)
 
         raise TypeError()
 

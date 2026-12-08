@@ -5,7 +5,7 @@ from battlesnake.view import View
 
 def simulate(view: View, direction: Direction) -> View:
     # cannot move when dead
-    if isinstance(view.health, Eliminated):
+    if not view.is_alive:
         return view
 
     foods = list(view.foods)
