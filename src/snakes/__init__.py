@@ -1,6 +1,5 @@
-from .greedy import GreedySnake
-from .neural import NeuralSnake
-from .random import RandomSnake
-from .rulebased import RulebasedSnake
+from snakes.greedy import GreedySnake
+from snakes.random import RandomSnake
+from snakes.rulebased import RulebasedSnake
 
-__all__ = ["GreedySnake", "NeuralSnake", "RandomSnake", "RulebasedSnake"]
+__all__ = ["GreedySnake", "RandomSnake", "RulebasedSnake"]
