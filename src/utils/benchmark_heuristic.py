@@ -49,7 +49,7 @@ def run_game(args):
         elapsed > 0.5 for elapsed in step_times
     )
 
-    return horizon, rollouts, arena.turn, time_limit_reached
+    return horizon, rollouts, arena.turn, len(arena.bodies[player]), time_limit_reached
 
 
 def main(path: str = "benchmark_results.json"):
