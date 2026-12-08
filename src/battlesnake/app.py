@@ -9,7 +9,9 @@ from textual.widgets import Footer, Header
 from battlesnake.arena import Arena
 from battlesnake.constants import SIZE
 from battlesnake.position import Position
+from snakes.greedy import GreedySnake
 from snakes.heuristic import HeuristicSnake
+from snakes.random import RandomSnake
 from snakes.rulebased import RulebasedSnake
 
 
