@@ -78,6 +78,9 @@ class ArenaApp(App):
         self.history = [Arena()]
 
         self.arena.add_player(HeuristicSnake())
+        self.arena.add_player(RandomSnake())
+        self.arena.add_player(GreedySnake())
+        self.arena.add_player(RulebasedSnake())
         self.arena.reset()
 
     @property
