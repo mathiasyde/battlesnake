@@ -53,8 +53,8 @@ def run_game(args):
 
 
 def main(path: str = "benchmark_results.json"):
-    horizons = [1, 2, 4, 6]
-    rollouts = [10, 20, 30, 40]
+    horizons = [5, 10, 15, 20]
+    rollouts = [100, 200, 300, 400]
     iterations = 2
 
     tasks = [
