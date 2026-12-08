@@ -86,7 +86,7 @@ def main(path: str = "benchmark_results.json"):
     ]
 
     with open("benchmark_results.json", "w") as file:
-        json.dump(output, file, indent=2)
+        json.dump(output, file, separators=(',', ':'))
 
 
 if __name__ == "__main__":
