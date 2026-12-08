@@ -45,9 +45,7 @@ def run_game(args):
         if terminated or not arena.is_alive(player):
             break
 
-    time_limit_reached = sum(elapsed > 0.5 for elapsed in step_times)
-
-    return horizon, rollouts, arena.turn, len(arena.bodies[player]), time_limit_reached
+    return horizon, rollouts, arena.turn, len(arena.bodies[player])
 
 
 def main(path: str = "benchmark_results.json"):
@@ -70,22 +68,19 @@ def main(path: str = "benchmark_results.json"):
         for future in tqdm(
             as_completed(futures), total=len(futures), desc="Benchmarking"
         ):
-            horizon, rollout_count, turns, length, time_limit_reached = future.result()
-            results[horizon, rollout_count].append((turns, length, time_limit_reached))
+            horizon, rollout_count, turns, length = future.result()
+            results[horizon, rollout_count].append((turns, length))
 
             tqdm.write(
-                f"{horizon=} {rollout_count=} {turns=} {length=} {time_limit_reached=}"
+                f"{horizon=} {rollout_count=} {turns=} {length=}"
             )
 
     output = [
         {
             "horizon": horizon,
             "rollouts": rollout_count,
-            "turns": [turns for turns, _, _ in runs],
-            "length": [length for _, length, _ in runs],
-            "time_limit_reached": [
-                time_limit_reached for _, _, time_limit_reached in runs
-            ],
+            "turns": [turns for turns, _, in runs],
+            "length": [length for _, length in runs],
         }
         for (horizon, rollout_count), runs in results.items()
     ]
