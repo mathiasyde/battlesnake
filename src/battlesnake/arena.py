@@ -2,7 +2,7 @@ import random
 import time
 from dataclasses import dataclass
 
-from .constants import BLACKOUT_VISIBILITY, MAX_FOODS, SIZE
+from .constants import MAX_FOODS, SIZE
 from .direction import Direction
 from .position import Position
 from .snake import Snake
@@ -78,21 +78,6 @@ class Arena:
 
     def is_inside(self, pos: Position):
         return 0 <= pos.x < SIZE and 0 <= pos.y < SIZE
-
-    def make_blackout_view(self, id: str) -> View:
-        head = self.bodies[id][0]
-
-        return View(
-            turn=self.turn,
-            health=self.healths[id],
-            body=[segment for segment in self.bodies[id] if Position.distance(segment, head) <= BLACKOUT_VISIBILITY],
-            foods=[food for food in self.foods if Position.distance(food, head) <= BLACKOUT_VISIBILITY],
-            opponents=[
-                [segment for segment in body if Position.distance(segment, head) <= BLACKOUT_VISIBILITY]
-                for opponent_id, body in self.bodies.items()
-                if self.healths[opponent_id] > 0 and opponent_id != id
-            ],
-        )
 
     def make_view(self, id: str):
         return View(
