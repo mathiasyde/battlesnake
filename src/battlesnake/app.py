@@ -1,7 +1,6 @@
 import copy
 import pickle
 
-from battlesnake.health import Eliminated
 from rich.text import Text
 from textual.app import App, ComposeResult, RenderResult
 from textual.widget import Widget
@@ -9,7 +8,10 @@ from textual.widgets import Footer, Header
 
 from battlesnake.arena import Arena
 from battlesnake.constants import SIZE
+from battlesnake.health import Eliminated
 from battlesnake.position import Position
+from blackout.arena import BlackoutArena
+from blackout.heuristic import BlackoutSnake
 from snakes.greedy import GreedySnake
 from snakes.heuristic import HeuristicSnake
 from snakes.random import RandomSnake
@@ -78,12 +80,13 @@ class ArenaApp(App):
 
     def __init__(self):
         super().__init__()
-        self.history = [Arena()]
+        self.history = [BlackoutArena()]
 
-        self.arena.add_player(HeuristicSnake())
-        self.arena.add_player(RandomSnake())
-        self.arena.add_player(GreedySnake())
-        self.arena.add_player(RulebasedSnake())
+        self.arena.add_player(BlackoutSnake(HeuristicSnake()))
+        self.arena.add_player(BlackoutSnake(RulebasedSnake()))
+        # self.arena.add_player(RandomSnake())
+        # self.arena.add_player(GreedySnake())
+        # self.arena.add_player(RulebasedSnake())
         self.arena.reset()
 
     @property

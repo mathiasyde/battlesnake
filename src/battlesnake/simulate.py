@@ -8,28 +8,27 @@ def simulate(view: View, direction: Direction) -> View:
     if not view.is_alive:
         return view
 
-    foods = list(view.foods)
-    body = view.body
+    head = view.body[0] + direction.delta
 
-    new_head = body[0] + direction.delta
-    found_food = False
+    found_food = head in view.foods
+    foods = [food for food in view.foods if food != head]
+    body = [head, *(view.body if found_food else view.body[:-1])]
 
-    for i, food in enumerate(foods):
-        if food == new_head:
-            found_food = True
-            foods.pop(i)
+    health = Alive(100) if found_food else view.health.decrement(1)
 
-    new_body = [new_head, *(body if found_food else body[:-1])]
-
-    health = Alive(100) if found_food else view.health - 1
     health = (
-        Eliminated(EliminationReason.OPPONENT_COLLISION)
-        if view.is_any_snake(new_head)
-        else health
+        health
+        if not head in view.body
+        else Eliminated(EliminationReason.SELF_COLLISION)
     )
     health = (
         health
-        if view.is_inside(new_head)
+        if not view.is_opponent_snake(head)
+        else Eliminated(EliminationReason.OPPONENT_COLLISION)
+    )
+    health = (
+        health
+        if view.is_inside(head)
         else Eliminated(EliminationReason.WORLD_COLLISION)
     )
 
@@ -37,6 +36,6 @@ def simulate(view: View, direction: Direction) -> View:
         turn=view.turn + 1,
         health=health,
         foods=foods,
-        body=new_body,
-        opponents=view.opponents,  # assume opponents are static
+        body=body,
+        opponents=list(view.opponents),  # assume opponents are static
     )

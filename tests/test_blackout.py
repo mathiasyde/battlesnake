@@ -1,8 +1,10 @@
-from battlesnake import Arena, Position
+from battlesnake import Position
+from battlesnake.health import Alive
+from blackout.arena import BlackoutArena
 
 
 def test_blackout():
-    arena = Arena()
+    arena = BlackoutArena()
 
     arena.turn=0
     arena.snakes={}
@@ -12,13 +14,13 @@ def test_blackout():
         '1': [Position(10, 0)],
     }
 
-    arena.healths={'0': 100, '1': 100}
+    arena.healths={'0': Alive(100), '1': Alive(100)}
 
     arena.foods=[
         Position(0, 1),
         Position(10, 1),
     ]
 
-    view = arena.make_blackout_view('0')
+    view = arena.make_view('0')
     assert len(view.foods) == 1
     assert len(view.opponents[0]) == 0

@@ -29,6 +29,6 @@ class BlackoutArena(Arena):
                     if Position.distance(segment, head) <= BLACKOUT_VISIBILITY
                 ]
                 for opponent_id, body in self.bodies.items()
-                if self.healths[opponent_id] > 0 and opponent_id != id
+                if self.is_alive(opponent_id) and opponent_id != id
             ],
         )

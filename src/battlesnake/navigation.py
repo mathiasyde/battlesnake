@@ -33,7 +33,7 @@ def reconstruct(node: Node) -> Generator[Direction]:
     """
 
     while node.parent:
-        yield node.direction  # pyright: ignore[reportReturnType]
+        yield node.direction  # ty: ignore[invalid-yield]
         node = node.parent
 
 

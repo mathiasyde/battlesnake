@@ -15,16 +15,12 @@ class EliminationReason(Enum):
 class Alive:
     amount: int
 
-    def __sub__(self, other):
-        # i'm not entirely happy about this implementation...
-        if isinstance(other, int):
-            amount = self.amount - other
-            if amount > 0:
-                return Alive(amount)
-            else:
-                return Eliminated(EliminationReason.OUT_OF_HEALTH)
-
-        raise TypeError()
+    def decrement(self, amount: int) -> Health:
+        new_amount = self.amount - amount
+        if new_amount > 0:
+            return Alive(new_amount)
+        else:
+            return Eliminated(EliminationReason.OUT_OF_HEALTH)
 
 
 @dataclass(frozen=True)
@@ -37,6 +33,9 @@ class Eliminated:
     @property
     def amount(self) -> int:
         return 0
+
+    def decrement(self, _: int) -> Health:
+        return Eliminated(self.reason)
 
 
 Health = Alive | Eliminated

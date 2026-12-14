@@ -51,7 +51,7 @@ def run_game(args):
 def main(path: str = "benchmark_results.json"):
     horizons = [5, 10, 15, 20]
     rollouts = [100, 200, 300, 400]
-    iterations = 2
+    iterations = 20
 
     tasks = [
         (horizon, rollout_count, seed)
@@ -71,9 +71,7 @@ def main(path: str = "benchmark_results.json"):
             horizon, rollout_count, turns, length = future.result()
             results[horizon, rollout_count].append((turns, length))
 
-            tqdm.write(
-                f"{horizon=} {rollout_count=} {turns=} {length=}"
-            )
+            tqdm.write(f"{horizon=} {rollout_count=} {turns=} {length=}")
 
     output = [
         {
@@ -86,7 +84,7 @@ def main(path: str = "benchmark_results.json"):
     ]
 
     with open("benchmark_results.json", "w") as file:
-        json.dump(output, file, separators=(',', ':'))
+        json.dump(output, file, separators=(",", ":"))
 
 
 if __name__ == "__main__":

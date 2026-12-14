@@ -49,12 +49,12 @@ class View:
     def is_safe(self, pos: Position) -> bool:
         return self.is_inside(pos) and not self.is_any_snake(pos)
 
-    def safe_moves(self) -> tuple[Direction, ...]:
-        return tuple(
+    def safe_moves(self) -> list[Direction]:
+        return [
             direction
             for direction in Direction.cardinals()
             if self.is_safe(self.head + direction.delta)
-        )
+        ]
 
     @staticmethod
     def from_request(data: dict) -> View:

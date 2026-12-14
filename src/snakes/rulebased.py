@@ -21,6 +21,8 @@ class RulebasedSnake(Snake):
                 continue
 
             path = list(reconstruct(node))
+            if not path:
+                continue
 
             predicted_view = copy.deepcopy(view)
             for path_direction in reversed(path):
@@ -39,6 +41,7 @@ class RulebasedSnake(Snake):
             node = pathfind(view, view.head, view.tail)
             if node:
                 path = list(reconstruct(node))
-                direction = path[-1]
+                if path:
+                    direction = path[-1]
 
         return direction or self.rng.choice(view.safe_moves() or Direction.cardinals())

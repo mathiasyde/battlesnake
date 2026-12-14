@@ -1,4 +1,7 @@
+import copy
+
 from battlesnake import Direction, Position, Snake, View
+from battlesnake.constants import MAX_HEALTH
 from battlesnake.simulate import simulate
 
 
@@ -6,8 +9,8 @@ class HeuristicSnake(Snake):
     def reset(self, seed):
         super().reset(seed)
 
-        self.horizon = 20
-        self.rollouts = 300
+        self.horizon = 40
+        self.rollouts = 200
 
     def move(self, view: View) -> Direction:
         safe_moves = view.safe_moves()
@@ -16,54 +19,82 @@ class HeuristicSnake(Snake):
             return self.rng.choice(Direction.cardinals())
 
         # i cannot be bothered to implement the logic to use up the remainding rollouts
-        rollouts, remainding = divmod(self.rollouts, len(safe_moves))
+        rollouts, _ = divmod(self.rollouts, len(safe_moves))
 
-        average_scores = []
-        for i, direction in enumerate(safe_moves):
-            total_score = sum(
-                self.rollout_score(view, direction) for _ in range(rollouts)
-            )
-            average_scores.append((direction, total_score / rollouts))
+        average_scores = {
+            direction: sum(self.rollout_score(view, direction) for _ in range(rollouts))
+            / rollouts
+            for direction in safe_moves
+        }
+        best_score = max(average_scores.values())
 
-        best_score = max(score for _, score in average_scores)
         best_moves = [
-            direction for direction, score in average_scores if score == best_score
+            direction
+            for direction, score in average_scores.items()
+            if score == best_score
         ]
 
         return self.rng.choice(best_moves)
 
-    def rollout_score(self, view: View, move: Direction) -> float:
-        survived = 0
+    def rollout_score(self, initial_view: View, move: Direction) -> float:
+        first_head = initial_view.head + move.delta
+        first_move_food_score = 0.0
 
-        view = simulate(view, move)
-        survived += 1 if view.is_alive else 0
+        # Reward the candidate move for moving toward the nearest available food.
+        # Eating it is rewarded separately below.
+        if initial_view.foods and first_head not in initial_view.foods:
+            before = min(
+                Position.distance(initial_view.head, food)
+                for food in initial_view.foods
+            )
+            after = min(
+                Position.distance(first_head, food) for food in initial_view.foods
+            )
+            first_move_food_score = 0.20 * (before - after) / max(before, 1)
 
-        for h in range(self.horizon - 1):
+        view = simulate(copy.deepcopy(initial_view), move)
+        survived = int(view.is_alive)
+
+        for _ in range(self.horizon - 1):
             if not view.is_alive:
                 break
 
-            safe_moves = list(view.safe_moves())
-            if not safe_moves:
+            if not view.safe_moves():
                 break
 
-            moves = self.rollout_policy(view, safe_moves)
+            rollout_move = self.rollout_policy(view)
+            view = simulate(view, rollout_move)
+            survived += int(view.is_alive)
 
-            view = simulate(view, self.rng.choice(moves))
-            if view.is_alive:
-                survived += 1
+        survival_score = survived / self.horizon
 
-        score = survived / self.horizon
+        foods_eaten = len(initial_view.foods) - len(view.foods)
+        food_score = 0.15 * foods_eaten
+
+        if foods_eaten == 0 and initial_view.foods and view.foods:
+            start_distance = min(
+                Position.distance(initial_view.head, food)
+                for food in initial_view.foods
+            )
+            end_distance = min(
+                Position.distance(view.head, food) for food in view.foods
+            )
+
+            progress = (start_distance - end_distance) / max(start_distance, 1)
+            food_score += 0.10 * progress
+
+        score = survival_score + food_score + first_move_food_score
 
         if survived == self.horizon:
-            score += 0.05 * view.health.amount / 100
+            score += 0.05 * view.health.amount / MAX_HEALTH
 
         return score
 
-    def rollout_policy(
-        self, view: View, safe_moves: list[Direction]
-    ) -> list[Direction]:
+    def rollout_policy(self, view: View) -> Direction:
+        safe_moves = view.safe_moves()
+
         if not view.foods:
-            return safe_moves
+            return self.rng.choice(safe_moves or Direction.cardinals())
 
         nearest_food = min(view.foods, key=lambda f: Position.distance(view.head, f))
         direction_distances = {
@@ -73,8 +104,10 @@ class HeuristicSnake(Snake):
 
         lowest_distance = min(direction_distances.values())
 
-        return [
-            direction
-            for direction, distance in direction_distances.items()
-            if distance == lowest_distance
-        ]
+        return self.rng.choice(
+            [
+                direction
+                for direction, distance in direction_distances.items()
+                if distance == lowest_distance
+            ]
+        )
