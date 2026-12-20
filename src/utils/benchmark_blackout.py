@@ -50,12 +50,10 @@ def simulate_game(args):
     return horizon, rollouts, arena.turn, foods_eaten, time_limit_reached
 
 def main(path: str = "blackout_benchmark_results.json"):
-    # horizons = [5, 10, 15, 20]
-    # rollouts = [100, 200, 300, 400]
-    # iterations = 1000
-    horizons = [2, 4, 8, 12, 16]
-    rollouts = [20, 40, 60, 80, 100]
-    iterations = 100
+    i = 20
+    horizons = [i * 4 for i in range(1, i + 1)]
+    rollouts = [i * 20 for i in range(1, i + 1)]
+    iterations = 1000
 
     tasks = [
         (horizon, rollout_count, seed)
