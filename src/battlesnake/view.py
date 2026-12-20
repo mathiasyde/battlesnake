@@ -15,6 +15,7 @@ class View:
     foods: list[Position]
     opponents: dict[str, list[Position]]
 
+
     @property
     def is_alive(self) -> bool:
         return isinstance(self.health, Alive)
@@ -63,7 +64,7 @@ class View:
 
         return View(
             turn=data["turn"],
-            health=data["you"]["health"],
+            health=Alive(data["you"]["health"]),
             body=[Position(body["x"], body["y"]) for body in data["you"]["body"]],
             foods=[Position(food["x"], food["y"]) for food in data["board"]["food"]],
             opponents={

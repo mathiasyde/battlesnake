@@ -1,9 +1,9 @@
 from battlesnake import Position
 from battlesnake.health import Alive
-from blackout.arena import BlackoutArena
-from blackout.snake import BlackoutSnake
 from battlesnake.snake import Snake
 from battlesnake.view import View
+from blackout.arena import BlackoutArena
+from blackout.snake import BlackoutSnake
 
 
 def test_blackout():
@@ -105,3 +105,40 @@ def test_blackout_memory_forgets_visible_food_and_ages_opponents():
         )
     )
     assert opponent_segment not in snake.remembered_opponents["rival"]
+
+
+def test_blackout_constructed_view_keeps_unseen_food_and_opponents():
+    snake = BlackoutSnake(Snake())
+    snake.reset(seed=0)
+    head = Position(5, 5)
+    remembered_food = Position(10, 5)
+    remembered_opponent = Position(10, 4)
+    snake.remember_view(
+        View(0, Alive(100), [head, Position(4, 5), Position(3, 5)],
+             [remembered_food], {"rival": [remembered_opponent]})
+    )
+
+    current = View(1, Alive(100), [Position(6, 5), head, Position(4, 5)], [], {})
+    constructed = snake.construct_view(current)
+    assert remembered_food in constructed.foods
+    assert remembered_opponent in constructed.opponents["rival"]
+
+
+def test_blackout_request_parses_partial_board():
+    request = {
+        "turn": 4,
+        "board": {
+            "width": 11, "height": 11,
+            "food": [{"x": 3, "y": 4}],
+
+            "snakes": [],
+        },
+        "you": {
+            "id": "me", "health": 61,
+            "body": [{"x": 2, "y": 4}],
+        },
+    }
+    view = View.from_request(request)
+    assert view.health.amount == 61
+    assert view.foods == [Position(3, 4)]
+
