@@ -1,10 +1,9 @@
-import copy
 from collections import defaultdict
 from collections.abc import Generator
 
 from battlesnake.constants import BLACKOUT_VISIBILITY, MAX_HEALTH
 from battlesnake.direction import Direction
-from battlesnake.navigation import pathfind, reconstruct
+
 from battlesnake.position import Position
 from battlesnake.simulate import simulate
 from battlesnake.view import View
@@ -83,7 +82,7 @@ class BlackoutHeuristicSnake(HeuristicSnake):
         return super().move(self.construct_view(view))
 
     def rollout_score(self, initial_view: View, initial_move: Direction) -> float:
-        view = copy.deepcopy(initial_view)
+        view = initial_view
 
         horizons_survived = 0
         unseen_tiles_visited = set()
@@ -92,12 +91,18 @@ class BlackoutHeuristicSnake(HeuristicSnake):
             if not view.is_alive:
                 break
 
-            move = initial_move if step == 0 else self.rollout_policy(view)
+            if step == 0:
+                move = initial_move
+            else:
+                safe_moves = view.safe_moves()
+                if not safe_moves:
+                    break
+                move = self.rollout_policy(view, safe_moves)
             view = simulate(view, move)
 
             horizons_survived += int(view.is_alive)
 
-            tile = self.board[view.head]
+            tile = self.board.get(view.head)
             if isinstance(tile, Unseen):
                 unseen_tiles_visited.add(view.head)
 
@@ -131,24 +136,27 @@ class BlackoutHeuristicSnake(HeuristicSnake):
             - death_penalty
         )
 
-    def rollout_policy(self, view: View) -> Direction:
-        safe_moves = view.safe_moves()
+    def rollout_policy(
+        self, view: View, safe_moves: list[Direction] | None = None
+    ) -> Direction:
+        if safe_moves is None:
+            safe_moves = view.safe_moves()
 
-        if not view.foods:
-            # TODO: there could probably be a better rollout when the agent doesnt have any food to target
+        if not safe_moves or not view.foods:
             return self.rng.choice(safe_moves or Direction.cardinals())
 
-        remembered_foods = self.remembered_foods()
-        food_priority = sorted(
-            remembered_foods.items(),
-            key=lambda f: (view.turn - f[1], Position.distance(view.head, f[0])),
+        nearest_food = min(
+            view.foods,
+            key=lambda food: Position.distance(view.head, food),
         )
-
-        for food, _ in food_priority:
-            node = pathfind(view, view.head, food)
-            if node:
-                path = list(reconstruct(node))
-                direction = path[-1]
-                return direction
-
-        return self.rng.choice(safe_moves or Direction.cardinals())
+        distances = {
+            direction: Position.distance(view.head + direction.delta, nearest_food)
+            for direction in safe_moves
+        }
+        best_distance = min(distances.values())
+        best_moves = [
+            direction
+            for direction, distance in distances.items()
+            if distance == best_distance
+        ]
+        return self.rng.choice(best_moves)
