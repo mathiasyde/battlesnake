@@ -1,20 +1,19 @@
-from blackout.snake import BlackoutSnake
-from blackout.arena import BlackoutArena
-from blackout.heuristic import BlackoutHeuristicSnake
-from battlesnake.health import Eliminated, EliminationReason
 import itertools
 import json
-import random
-import time
-from collections import defaultdict
+import os
+import re
+import tempfile
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from pathlib import Path
 
 from tqdm import tqdm
 
-from battlesnake.arena import Arena
+from battlesnake.health import Eliminated, EliminationReason
+from blackout.arena import BlackoutArena
+from blackout.heuristic import BlackoutHeuristicSnake
+from blackout.snake import BlackoutSnake
 from snakes.greedy import GreedySnake
 from snakes.heuristic import HeuristicSnake
-from snakes.random import RandomSnake
 from snakes.rulebased import RulebasedSnake
 
 def simulate_game(args):
@@ -49,11 +48,37 @@ def simulate_game(args):
     foods_eaten = len(arena.bodies[player]) - 3
     return horizon, rollouts, arena.turn, foods_eaten, time_limit_reached
 
-def main(path: str = "blackout_benchmark_results.json"):
-    i = 20
+def last_checkpoint_number(checkpoint_dir: Path) -> int:
+    checkpoint_numbers = [
+        int(match.group(1))
+        for path in checkpoint_dir.glob("checkpoint_*.json")
+        if (match := re.fullmatch(r"checkpoint_(\d+)\.json", path.name))
+    ]
+    return max(checkpoint_numbers, default=0)
+
+
+def write_checkpoint(checkpoint_dir: Path, number: int, results):
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+    path = checkpoint_dir / f"checkpoint_{number:04d}.json"
+
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=checkpoint_dir, delete=False
+    ) as file:
+        temporary_path = Path(file.name)
+        json.dump(results, file, separators=(",", ":"))
+        file.flush()
+        os.fsync(file.fileno())
+
+    os.replace(temporary_path, path)
+
+
+def main(checkpoint_dir: str | Path = "blackout_benchmark_checkpoints"):
+    checkpoint_dir = Path(checkpoint_dir)
+    chunk_size = 32
+    i = 3
     horizons = [i * 4 for i in range(1, i + 1)]
     rollouts = [i * 20 for i in range(1, i + 1)]
-    iterations = 1000
+    iterations = 10
 
     tasks = [
         (horizon, rollout_count, seed)
@@ -61,39 +86,49 @@ def main(path: str = "blackout_benchmark_results.json"):
         for seed in range(iterations)
     ]
 
-    print(f"benchmarking blackout heuristic agent with {len(tasks)} tasks")
-    results = defaultdict(list)
+    start_task = last_checkpoint_number(checkpoint_dir) * chunk_size
+    if start_task >= len(tasks):
+        print(f"all {len(tasks)} tasks already have checkpoints")
+        return
 
+    print(
+        f"benchmarking {len(tasks) - start_task} remaining tasks "
+        f"({start_task} already checkpointed)"
+    )
+    checkpoint_number = start_task // chunk_size
 
     try:
         with ProcessPoolExecutor() as executor:
-            futures = [executor.submit(simulate_game, task) for task in tasks]
+            for batch_start in range(start_task, len(tasks), chunk_size):
+                batch = tasks[batch_start : batch_start + chunk_size]
+                results = []
+                futures = [executor.submit(simulate_game, task) for task in batch]
 
-            for future in tqdm(
-                as_completed(futures), total=len(futures), desc="Benchmarking"
-            ):
-                horizon, rollout_count, turns, foods_eaten, time_limit_reached = future.result()
-                results[horizon, rollout_count].append((turns, foods_eaten, time_limit_reached))
+                for future in tqdm(
+                    as_completed(futures),
+                    total=len(futures),
+                    desc=f"Checkpoint {checkpoint_number + 1:04d}",
+                ):
+                    horizon, rollout_count, turns, foods_eaten, time_limit_reached = future.result()
+                    results.append(
+                        {
+                            "horizon": horizon,
+                            "rollouts": rollout_count,
+                            "turns": turns,
+                            "foods_eaten": foods_eaten,
+                            "time_limit_reached": int(time_limit_reached),
+                        }
+                    )
+                    tqdm.write(
+                        f"{horizon=} {rollout_count=} {turns=} "
+                        f"{foods_eaten=} {time_limit_reached=}"
+                    )
 
-                tqdm.write(
-                    f"{horizon=} {rollout_count=} {turns=} {foods_eaten=} {time_limit_reached=}"
-                )
+                checkpoint_number += 1
+                write_checkpoint(checkpoint_dir, checkpoint_number, results)
+                print(f"saved {checkpoint_dir / f'checkpoint_{checkpoint_number:04d}.json'}")
     except KeyboardInterrupt:
-        pass
-
-    output = [
-        {
-            "horizon": horizon,
-            "rollouts": rollout_count,
-            "turns": [run[0] for run in runs],
-            "foods_eaten": [run[1] for run in runs],
-            "time_limit_reached": [run[2] for run in runs],
-        }
-        for (horizon, rollout_count), runs in results.items()
-    ]
-
-    with open(path, "w") as file:
-        json.dump(output, file, separators=(",", ":"))
+        print("interrupted; completed checkpoint files are safe to resume from")
 
 if __name__ == "__main__":
     main()
