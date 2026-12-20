@@ -38,6 +38,9 @@ def reconstruct(node: Node) -> Generator[Direction]:
 
 
 def pathfind(view: View, start: Position, goal: Position) -> Node | None:
+    if start == goal:
+        return None
+
     start_node = Node(
         position=start,
         cost_h=Position.distance(start, goal),

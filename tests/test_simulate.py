@@ -10,7 +10,7 @@ def test_simulate():
         health=Alive(100),
         foods=[Position(0, y)],
         body=[Position(5, y)],
-        opponents=[],
+        opponents={},
     )
 
     view_s1 = simulate(view_s0, Direction.LEFT)

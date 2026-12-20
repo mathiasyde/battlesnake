@@ -36,9 +36,20 @@ class HeuristicSnake(Snake):
 
         return self.rng.choice(best_moves)
 
-    def rollout_score(self, initial_view: View, move: Direction) -> float:
-        first_head = initial_view.head + move.delta
+    def opponent_score(self, view: View, position: Position) -> float:
+        return min(
+            (
+                Position.distance(body[0], position)
+                for body in view.opponents.values()
+                if body
+            ),
+            default=0,
+        )
+
+    def rollout_score(self, initial_view: View, initial_move: Direction) -> float:
+        first_head = initial_view.head + initial_move.delta
         first_move_food_score = 0.0
+        opponent_penality = 0
 
         # Reward the candidate move for moving toward the nearest available food.
         # Eating it is rewarded separately below.
@@ -52,8 +63,9 @@ class HeuristicSnake(Snake):
             )
             first_move_food_score = 0.20 * (before - after) / max(before, 1)
 
-        view = simulate(copy.deepcopy(initial_view), move)
+        view = simulate(copy.deepcopy(initial_view), initial_move)
         survived = int(view.is_alive)
+        opponent_penality += 1 if self.opponent_score(view, view.head) <= 1 else 0
 
         for _ in range(self.horizon - 1):
             if not view.is_alive:
@@ -64,6 +76,10 @@ class HeuristicSnake(Snake):
 
             rollout_move = self.rollout_policy(view)
             view = simulate(view, rollout_move)
+            elapsed_turns = view.turn - initial_view.turn
+            opponent_penality += (
+                1 if self.opponent_score(view, view.head) <= elapsed_turns else 0
+            )
             survived += int(view.is_alive)
 
         survival_score = survived / self.horizon
@@ -83,7 +99,12 @@ class HeuristicSnake(Snake):
             progress = (start_distance - end_distance) / max(start_distance, 1)
             food_score += 0.10 * progress
 
-        score = survival_score + food_score + first_move_food_score
+        score = (
+            survival_score
+            + food_score
+            + first_move_food_score
+            - opponent_penality * 0.06
+        )
 
         if survived == self.horizon:
             score += 0.05 * view.health.amount / MAX_HEALTH

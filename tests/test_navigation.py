@@ -4,7 +4,7 @@ from battlesnake.navigation import Node, pathfind, reconstruct
 
 
 def test_pathfind_horizontal():
-    view = View(turn=0, health=Alive(100), foods=[], body=[], opponents=[])
+    view = View(turn=0, health=Alive(100), foods=[], body=[], opponents={})
 
     node = pathfind(view, Position(0, 0), Position(2, 0))
 
@@ -22,7 +22,7 @@ def test_pathfind_horizontal():
 
 
 def test_pathfind_vertical():
-    view = View(turn=0, health=Alive(100), foods=[], body=[], opponents=[])
+    view = View(turn=0, health=Alive(100), foods=[], body=[], opponents={})
 
     node = pathfind(view, Position(0, 0), Position(0, 2))
 
@@ -40,7 +40,7 @@ def test_pathfind_vertical():
 
 
 def test_pathfind_with_obstacle():
-    view = View(turn=0, health=Alive(100), foods=[], body=[], opponents=[[Position(1, 0)]])
+    view = View(turn=0, health=Alive(100), foods=[], body=[], opponents={"opponent": [Position(1, 0)]})
 
     node = pathfind(view, Position(0, 0), Position(2, 0))
     print(node)
@@ -69,15 +69,15 @@ def test_obstruction():
         health=Alive(100),
         foods=[Position(0, 0)],
         body=[Position(5, 5), Position(6, 5), Position(7, 5)],
-        opponents=[
-            [
+        opponents={
+            "opponent": [
                 Position(2, 0),
                 Position(2, 1),
                 Position(2, 2),
                 Position(1, 2),
                 Position(0, 2),
             ]
-        ],
+        },
     )
 
     node = pathfind(view, view.head, view.foods[0])

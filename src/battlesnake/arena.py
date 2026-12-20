@@ -19,7 +19,7 @@ class Arena:
     bodies: dict[str, list[Position]]
     healths: dict[str, Health]
 
-    foods: list[Position]
+    foods: dict[Position, int]
 
     def __init__(self):
         self.turn = 0
@@ -28,7 +28,7 @@ class Arena:
         self.bodies = {}
         self.healths = {}
 
-        self.foods = []
+        self.foods = {}
         self.place_foods()
 
     def add_player(self, snake: Snake) -> str:
@@ -56,7 +56,7 @@ class Arena:
             pos = Position(random.randint(0, SIZE - 1), random.randint(0, SIZE - 1))
 
             if not self.is_occupied(pos):
-                self.foods.append(pos)
+                self.foods[pos] = self.turn
 
     def is_occupied(self, pos: Position):
         """returns true if the position is occupied by either a food or a body"""
@@ -86,12 +86,12 @@ class Arena:
             turn=self.turn,
             health=self.healths[id],
             body=self.bodies[id],
-            foods=self.foods,
-            opponents=[
-                body
+            foods=list(self.foods.keys()),
+            opponents={
+                opponent_id: body
                 for opponent_id, body in self.bodies.items()
                 if self.is_alive(opponent_id) and opponent_id != id
-            ],
+            },
         )
 
     def reset(self):
@@ -118,7 +118,7 @@ class Arena:
         for snake in self.snakes.values():
             snake.reset(time.monotonic())
 
-        self.foods = []
+        self.foods = {}
         self.place_foods()
 
     def decrement_health(self, id, amount):
@@ -162,12 +162,9 @@ class Arena:
             if not self.is_inside(new_head):
                 self.healths[id] = Eliminated(EliminationReason.WORLD_COLLISION)
 
-            food_idx = self.find_food(new_head)
-            if food_idx is not None:
-                self.foods.pop(food_idx)
-
-            found_food = food_idx != None
+            found_food = new_head in self.foods
             if found_food:
+                self.foods.pop(new_head)
                 self.healths[id] = Alive(100)
             new_body = [new_head, *(body if found_food else body[:-1])]
             self.bodies[id] = new_body

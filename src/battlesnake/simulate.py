@@ -37,5 +37,5 @@ def simulate(view: View, direction: Direction) -> View:
         health=health,
         foods=foods,
         body=body,
-        opponents=list(view.opponents),  # assume opponents are static
+        opponents=dict(view.opponents),  # assume opponents are static
     )

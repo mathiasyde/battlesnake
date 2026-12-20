@@ -11,7 +11,7 @@ def test_move_ignores_food_at_head():
         health=Alive(100),
         body=[Position(5, 5), Position(6, 5)],
         foods=[Position(5, 5)],
-        opponents=[],
+        opponents={},
     )
 
     assert snake.move(view) is Direction.RIGHT

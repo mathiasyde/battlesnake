@@ -1,3 +1,4 @@
+from battlesnake.health import Eliminated, EliminationReason
 import itertools
 import json
 import random
@@ -33,19 +34,20 @@ def run_game(args):
     snake.horizon = horizon
     snake.rollouts = rollouts
 
-    step_times = []
+    time_limit_reached = False
 
     while True:
-        start = time.perf_counter()
         terminated = arena.step()
-        end = time.perf_counter()
 
-        step_times.append(end - start)
+        health = arena.healths[player]
+        if isinstance(health, Eliminated):
+            reason = health.reason
+            time_limit_reached = reason == EliminationReason.TIME_LIMIT_REACHED
 
         if terminated or not arena.is_alive(player):
             break
 
-    return horizon, rollouts, arena.turn, len(arena.bodies[player])
+    return horizon, rollouts, arena.turn, len(arena.bodies[player]), time_limit_reached
 
 
 def main(path: str = "benchmark_results.json"):
@@ -68,17 +70,20 @@ def main(path: str = "benchmark_results.json"):
         for future in tqdm(
             as_completed(futures), total=len(futures), desc="Benchmarking"
         ):
-            horizon, rollout_count, turns, length = future.result()
-            results[horizon, rollout_count].append((turns, length))
+            horizon, rollout_count, turns, length, time_limit_reached = future.result()
+            results[horizon, rollout_count].append((turns, length, time_limit_reached))
 
-            tqdm.write(f"{horizon=} {rollout_count=} {turns=} {length=}")
+            tqdm.write(
+                f"{horizon=} {rollout_count=} {turns=} {length=} {time_limit_reached=}"
+            )
 
     output = [
         {
             "horizon": horizon,
             "rollouts": rollout_count,
-            "turns": [turns for turns, _, in runs],
-            "length": [length for _, length in runs],
+            "turns": [run[0] for run in runs],
+            "length": [run[1] for run in runs],
+            "time_limit_reached": [run[2] for run in runs],
         }
         for (horizon, rollout_count), runs in results.items()
     ]

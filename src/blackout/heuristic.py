@@ -1,66 +1,144 @@
+from email.policy import default
+import copy
+import itertools
 from collections import defaultdict
+from dataclasses import dataclass
+from typing import Generator, Literal
 
-from battlesnake.constants import BLACKOUT_VISIBILITY
-from battlesnake.direction import Direction
-from battlesnake.position import Position
-from battlesnake.snake import Snake
-from battlesnake.view import View
-from sympy.series import O
+from battlesnake.constants import BLACKOUT_VISIBILITY, MAX_HEALTH
+from battlesnake.navigation import pathfind, reconstruct
+from battlesnake.simulate import simulate
+from blackout.tile import Opponent
+from snakes.heuristic import HeuristicSnake
+from src.battlesnake.direction import Direction
+from src.battlesnake.position import Position
+from src.battlesnake.view import View
+from src.blackout.tile import Food, Opponent, Seen, Tile, Unseen
 
-# from snakes.heuristic import HeuristicSnake
+
+def observable_tiles(view: View) -> Generator[Position]:
+    n = BLACKOUT_VISIBILITY
+    top_left = view.head + Position(-n, n)
+    for y in range(n * 2):
+        for x in range(n * 2):
+            pos = top_left + Position(x, y)
+            if view.is_inside(pos) and Position.distance(view.head, pos) <= n:
+                yield pos
 
 
-class BlackoutSnake(Snake):
-    def __init__(self, snake: Snake):
-        self.super = snake
-
+class BlackoutHeuristicSnake(HeuristicSnake):
     def reset(self, seed):
-        self.super.reset(seed)
+        super().reset(seed)
 
-        self.remembered_foods: dict[Position, int] = {}
-        # self.remembered_opponents: list[dict[Position, int]] = []
-        self.remembered_opponents: defaultdict[int, dict[Position, int]] = defaultdict(dict)
+        self.head_history = []
+        self.food_consumed = 0
 
-        self.memory_limit = 10
+        self.board: dict[Position, Tile] = defaultdict(lambda: Unseen())
 
-    def move(self, view: View) -> Direction:
-        # remember opponents
-        for i, opponent in enumerate(view.opponents):
-            for body in opponent:
-                self.remembered_opponents[i][body] = view.turn
+    def remembered_foods(self) -> dict[Position, int]:
+        return {
+            position: tile.turn
+            for position, tile in self.board.items()
+            if isinstance(tile, Food)
+        }
 
-        # forget remembered opponents after self.memory_limit turns
-        for opponent in self.remembered_opponents.values():
-            for position, turn in list(opponent.items()):
-                age = view.turn - turn
-                if age >= self.memory_limit:
-                    opponent.pop(position)
+    def construct_body(self) -> list[Position]:
+        return self.head_history[: 3 + self.food_consumed]
 
-        # remember visible foods
-        for food in view.foods:
-            self.remembered_foods[food] = view.turn
+    def construct_view(self, view: View) -> View:
+        foods = []
+        opponents = defaultdict(list)
 
-        for food, turn in list(self.remembered_foods.items()):
-            # forget remembered foods that is within the blackout visiblity zone but not a part of the current view
-            # otherwise agents would still remember foods that it just consumed
-            if food not in view.foods and (Position.distance(food, view.head) <= BLACKOUT_VISIBILITY):
-                self.remembered_foods.pop(food)
-                continue
+        for position, tile in self.board.items():
+            if isinstance(tile, Food):
+                foods.append(position)
 
-            # forget remembered foods after self.memory_limit turns
-            age = view.turn - turn
-            if age >= self.memory_limit:
-                self.remembered_foods.pop(food)
+            if isinstance(tile, Opponent):
+                opponents[tile.id].append(position)
 
-        remembered_view = View(
+        return View(
             turn=view.turn,
             health=view.health,
-            body=view.body,
-            foods=list(self.remembered_foods.keys()),
-            opponents=[
-                list(opponent.keys())
-                for opponent in self.remembered_opponents.values()
-            ],
+            body=self.construct_body(),
+            foods=foods,
+            opponents=opponents,
         )
 
-        return self.super.move(remembered_view)
+    def move(self, view: View) -> Direction:
+        if self.head_history:
+            if isinstance(self.board[view.head], Food):
+                self.food_consumed += 1
+            if view.head != self.head_history[0]:
+                self.head_history.insert(0, view.head)
+        else:
+            # The arena starts each snake with a three-segment body at one position.
+            self.head_history = [view.head, view.head, view.head]
+
+        for tile in observable_tiles(view):
+            self.board[tile] = Seen(turn=view.turn)
+
+        for food in view.foods:
+            self.board[food] = Food(turn=view.turn)
+
+        for id, opponent in view.opponents.items():
+            for body in opponent:
+                self.board[body] = Opponent(turn=view.turn, id=id)
+
+        return super().move(self.construct_view(view))
+
+    def rollout_score(self, initial_view: View, initial_move: Direction) -> float:
+        view = copy.deepcopy(initial_view)
+
+        horizons_survived = 0
+        unseen_tiles_visited = set()
+
+        for _ in range(self.horizon):
+            if not view.is_alive:
+                break
+
+            move = self.rollout_policy(view)
+            view = simulate(view, move)
+
+            horizons_survived += int(view.is_alive)
+
+            tile = self.board[view.head]
+            if isinstance(tile, Unseen):
+                unseen_tiles_visited.add(view.head)
+
+            if isinstance(tile, Seen):
+                age = view.turn - tile.turn
+
+        score = 0
+
+        foods_eaten = len(initial_view.foods) - len(view.foods)
+        score += foods_eaten * 0.15
+
+        score -= len(unseen_tiles_visited) * 0.1
+
+        score += horizons_survived / self.horizon
+        if horizons_survived == self.horizon:
+            score += 0.05 * view.health.amount / MAX_HEALTH
+
+        return score
+
+    def rollout_policy(self, view: View) -> Direction:
+        safe_moves = view.safe_moves()
+
+        if not view.foods:
+            # TODO: there could probably be a better rollout when the agent doesnt have any food to target
+            return self.rng.choice(safe_moves or Direction.cardinals())
+
+        remembered_foods = self.remembered_foods()
+        food_priority = sorted(
+            remembered_foods.items(),
+            key=lambda f: (view.turn - f[1], Position.distance(view.head, f[0])),
+        )
+
+        for food, _ in food_priority:
+            node = pathfind(view, view.head, food)
+            if node:
+                path = list(reconstruct(node))
+                direction = path[-1]
+                return direction
+
+        return self.rng.choice(safe_moves or Direction.cardinals())

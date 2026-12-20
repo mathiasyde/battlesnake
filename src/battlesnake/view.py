@@ -13,7 +13,7 @@ class View:
     health: Health
     body: list[Position]
     foods: list[Position]
-    opponents: list[list[Position]]
+    opponents: dict[str, list[Position]]
 
     @property
     def is_alive(self) -> bool:
@@ -38,7 +38,7 @@ class View:
         return pos in self.body or self.is_opponent_snake(pos)
 
     def is_opponent_snake(self, pos: Position) -> bool:
-        return any(pos in body for body in self.opponents)
+        return any(pos in body for body in self.opponents.values())
 
     def is_occupied(self, pos: Position) -> bool:
         return self.is_food(pos) or self.is_any_snake(pos)
@@ -61,16 +61,14 @@ class View:
         assert data["board"]["width"] == SIZE
         assert data["board"]["height"] == SIZE
 
-        # TODO: data["board"]["hazards"]
-
         return View(
             turn=data["turn"],
             health=data["you"]["health"],
             body=[Position(body["x"], body["y"]) for body in data["you"]["body"]],
             foods=[Position(food["x"], food["y"]) for food in data["board"]["food"]],
-            opponents=[
-                [Position(body["x"], body["y"]) for body in snake["body"]]
+            opponents={
+                snake["id"]: [Position(body["x"], body["y"]) for body in snake["body"]]
                 for snake in data["board"]["snakes"]
                 if snake["id"] != data["you"]["id"]
-            ],
+            },
         )

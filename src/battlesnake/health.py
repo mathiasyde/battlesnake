@@ -35,7 +35,7 @@ class Eliminated:
         return 0
 
     def decrement(self, _: int) -> Health:
-        return Eliminated(self.reason)
+        return self
 
 
 Health = Alive | Eliminated

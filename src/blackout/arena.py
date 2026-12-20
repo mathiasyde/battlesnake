@@ -18,17 +18,17 @@ class BlackoutArena(Arena):
             ],
             foods=[
                 food
-                for food in self.foods
-                if self.turn == 0
+                for food, turn in self.foods.items()
+                if turn == self.turn
                 or Position.distance(food, head) <= BLACKOUT_VISIBILITY
             ],
-            opponents=[
-                [
+            opponents={
+                opponent_id: [
                     segment
                     for segment in body
                     if Position.distance(segment, head) <= BLACKOUT_VISIBILITY
                 ]
                 for opponent_id, body in self.bodies.items()
                 if self.is_alive(opponent_id) and opponent_id != id
-            ],
+            },
         )
