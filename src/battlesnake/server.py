@@ -70,6 +70,7 @@ def serve(snake: Snake) -> None:
 
     app.run(host=host, port=port, debug=False)
 
+
 @click.command()
 @click.option("--snake", type=str, required=True)
 @click.option("--blackout", is_flag=True)
@@ -80,6 +81,7 @@ def main(snake: str, blackout: bool) -> None:
         snake_instance = BlackoutSnake(snake_instance)
 
     serve(snake_instance)
+
 
 if __name__ == "__main__":
     main()

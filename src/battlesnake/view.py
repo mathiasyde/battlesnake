@@ -15,7 +15,6 @@ class View:
     foods: list[Position]
     opponents: dict[str, list[Position]]
 
-
     @property
     def is_alive(self) -> bool:
         return isinstance(self.health, Alive)
