@@ -3,7 +3,7 @@ import json
 import os
 import re
 import tempfile
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from pathlib import Path
 
 from tqdm import tqdm
@@ -95,38 +95,64 @@ def main(checkpoint_dir: str | Path = "blackout_benchmark_checkpoints"):
         f"benchmarking {len(tasks) - start_task} remaining tasks "
         f"({start_task} already checkpointed)"
     )
-    checkpoint_number = start_task // chunk_size
+    worker_count = os.process_cpu_count() or 1
+    max_in_flight = worker_count * 2
+    next_task = start_task
+    next_result = start_task
+    completed_results = {}
+    checkpoint_results = []
 
     try:
-        with ProcessPoolExecutor() as executor:
-            for batch_start in range(start_task, len(tasks), chunk_size):
-                batch = tasks[batch_start : batch_start + chunk_size]
-                results = []
-                futures = [executor.submit(simulate_game, task) for task in batch]
+        with ProcessPoolExecutor(max_workers=worker_count) as executor:
+            future_indices = {}
+            while next_task < min(start_task + max_in_flight, len(tasks)):
+                future = executor.submit(simulate_game, tasks[next_task])
+                future_indices[future] = next_task
+                next_task += 1
 
-                for future in tqdm(
-                    as_completed(futures),
-                    total=len(futures),
-                    desc=f"Checkpoint {checkpoint_number + 1:04d}",
-                ):
-                    horizon, rollout_count, turns, foods_eaten, time_limit_reached = future.result()
-                    results.append(
-                        {
+            with tqdm(total=len(tasks) - start_task, desc="Benchmarking") as progress:
+                while future_indices:
+                    done, _ = wait(future_indices, return_when=FIRST_COMPLETED)
+                    for future in done:
+                        task_index = future_indices.pop(future)
+                        horizon, rollout_count, turns, foods_eaten, time_limit_reached = future.result()
+                        completed_results[task_index] = {
                             "horizon": horizon,
                             "rollouts": rollout_count,
                             "turns": turns,
                             "foods_eaten": foods_eaten,
                             "time_limit_reached": int(time_limit_reached),
                         }
-                    )
-                    tqdm.write(
-                        f"{horizon=} {rollout_count=} {turns=} "
-                        f"{foods_eaten=} {time_limit_reached=}"
-                    )
+                        progress.update(1)
+                        tqdm.write(
+                            f"{horizon=} {rollout_count=} {turns=} "
+                            f"{foods_eaten=} {time_limit_reached=}"
+                        )
 
-                checkpoint_number += 1
-                write_checkpoint(checkpoint_dir, checkpoint_number, results)
-                print(f"saved {checkpoint_dir / f'checkpoint_{checkpoint_number:04d}.json'}")
+                        if next_task < len(tasks):
+                            next_future = executor.submit(
+                                simulate_game, tasks[next_task]
+                            )
+                            future_indices[next_future] = next_task
+                            next_task += 1
+
+                    while next_result in completed_results:
+                        checkpoint_results.append(completed_results.pop(next_result))
+                        next_result += 1
+
+                        if (
+                            len(checkpoint_results) == chunk_size
+                            or next_result == len(tasks)
+                        ):
+                            checkpoint_number = (next_result - 1) // chunk_size + 1
+                            write_checkpoint(
+                                checkpoint_dir, checkpoint_number, checkpoint_results
+                            )
+                            print(
+                                "saved "
+                                f"{checkpoint_dir / f'checkpoint_{checkpoint_number:04d}.json'}"
+                            )
+                            checkpoint_results = []
     except KeyboardInterrupt:
         print("interrupted; completed checkpoint files are safe to resume from")
 
