@@ -29,8 +29,8 @@ def statistics(values):
 def benchmark(arena: Arena, iterations: int = 1000) -> dict:
     turns = np.array([], dtype=float)
 
-    for _ in tqdm(range(iterations)):
-        arena.reset()
+    for i in tqdm(range(iterations)):
+        arena.reset(i)
 
         while True:
             terminated = arena.step()

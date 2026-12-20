@@ -1,19 +1,15 @@
-from email.policy import default
 import copy
-import itertools
 from collections import defaultdict
-from dataclasses import dataclass
-from typing import Generator, Literal
+from collections.abc import Generator
 
 from battlesnake.constants import BLACKOUT_VISIBILITY, MAX_HEALTH
+from battlesnake.direction import Direction
 from battlesnake.navigation import pathfind, reconstruct
+from battlesnake.position import Position
 from battlesnake.simulate import simulate
-from blackout.tile import Opponent
+from battlesnake.view import View
+from blackout.tile import Food, Opponent, Seen, Tile, Unseen
 from snakes.heuristic import HeuristicSnake
-from src.battlesnake.direction import Direction
-from src.battlesnake.position import Position
-from src.battlesnake.view import View
-from src.blackout.tile import Food, Opponent, Seen, Tile, Unseen
 
 
 def observable_tiles(view: View) -> Generator[Position]:
@@ -92,11 +88,11 @@ class BlackoutHeuristicSnake(HeuristicSnake):
         horizons_survived = 0
         unseen_tiles_visited = set()
 
-        for _ in range(self.horizon):
+        for step in range(self.horizon):
             if not view.is_alive:
                 break
 
-            move = self.rollout_policy(view)
+            move = initial_move if step == 0 else self.rollout_policy(view)
             view = simulate(view, move)
 
             horizons_survived += int(view.is_alive)
@@ -105,21 +101,35 @@ class BlackoutHeuristicSnake(HeuristicSnake):
             if isinstance(tile, Unseen):
                 unseen_tiles_visited.add(view.head)
 
-            if isinstance(tile, Seen):
-                age = view.turn - tile.turn
-
-        score = 0
-
+        survival_score = horizons_survived / self.horizon
         foods_eaten = len(initial_view.foods) - len(view.foods)
-        score += foods_eaten * 0.15
+        food_score = foods_eaten * 0.15
 
-        score -= len(unseen_tiles_visited) * 0.1
+        if initial_view.foods and view.foods:
+            start_distance = min(
+                Position.distance(initial_view.head, food)
+                for food in initial_view.foods
+            )
+            end_distance = min(
+                Position.distance(view.head, food) for food in view.foods
+            )
+            food_score += 0.10 * (start_distance - end_distance) / max(start_distance, 1)
 
-        score += horizons_survived / self.horizon
-        if horizons_survived == self.horizon:
-            score += 0.05 * view.health.amount / MAX_HEALTH
+        exploration_score = min(len(unseen_tiles_visited), 4) * 0.025
+        death_penalty = 0.5 if not view.is_alive else 0
+        health_bonus = (
+            0.05 * view.health.amount / MAX_HEALTH
+            if horizons_survived == self.horizon
+            else 0
+        )
 
-        return score
+        return (
+            survival_score
+            + food_score
+            + exploration_score
+            + health_bonus
+            - death_penalty
+        )
 
     def rollout_policy(self, view: View) -> Direction:
         safe_moves = view.safe_moves()

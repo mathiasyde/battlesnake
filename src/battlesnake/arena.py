@@ -94,7 +94,7 @@ class Arena:
             },
         )
 
-    def reset(self):
+    def reset(self, seed):
         self.turn = 0
 
         for id in self.bodies:
@@ -115,8 +115,8 @@ class Arena:
         for id in self.healths:
             self.healths[id] = Alive(100)
 
-        for snake in self.snakes.values():
-            snake.reset(time.monotonic())
+        for id, snake in self.snakes.items():
+            snake.reset(hash((seed, id)))
 
         self.foods = {}
         self.place_foods()

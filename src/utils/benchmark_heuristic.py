@@ -19,7 +19,6 @@ def run_game(args):
     horizon, rollouts, seed = args
 
     # Each process/task gets independent state and a reproducible arena setup.
-    random.seed(seed)
     arena = Arena()
     snake = HeuristicSnake()
     player = arena.add_player(snake)
@@ -28,7 +27,7 @@ def run_game(args):
     arena.add_player(GreedySnake())
     arena.add_player(RulebasedSnake())
 
-    arena.reset()
+    arena.reset(seed)
 
     # HeuristicSnake.reset() sets default horizon/rollouts, so set these after reset.
     snake.horizon = horizon
@@ -88,7 +87,7 @@ def main(path: str = "benchmark_results.json"):
         for (horizon, rollout_count), runs in results.items()
     ]
 
-    with open("benchmark_results.json", "w") as file:
+    with open(path, "w") as file:
         json.dump(output, file, separators=(",", ":"))
 
 
