@@ -19,6 +19,7 @@ class BlackoutSnake(Snake):
 
     def __init__(self, super: Snake):
         self.super = super
+        self.__class__.__name__ = f"{type(super).__name__} (blackout)"
 
     def reset(self, seed):
         self.super.reset(seed)
